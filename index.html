@@ -13,8 +13,8 @@
 <meta name="copyright" content="© 2026 Mohamed Essam">
 <meta name="description" content="ذاكِر — مؤقت مذاكرة بالعربي: ركّز، تابع امتحاناتك، وراجع قبل ما تنسى.">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
 <title>ذاكِر — مؤقت المذاكرة</title>
 <meta name="claude:search" content="ذاكر: تطبيق ويب عربي لمؤقت المذاكرة بطريقة بومودورو. بتبدأ جلسة 25 أو 50 دقيقة، تتابع هدفك اليومي ومستواك، تعمل خطة لحد الامتحان، تراجع بالتكرار المتباعد والفلاش كاردز، وتسمع أصوات تركيز. فيه مواقيت الصلاة وعدّاد السرحان وتقرير أسبوعي كصورة. Pomodoro study timer PWA.">
 <style>
@@ -582,7 +582,7 @@ function viewReviews() {
     ${later.length ? `<h2>الجاية</h2>${later.map(r => item(r, false)).join("")}` : ""}`;
 }
 // ---------- التواصل ----------
-const CONTACT = { name: "محمد عصام", wa: "201090552491", insta: "xo_mohamed_essam", photo: "icons/me.jpg" };
+const CONTACT = { name: "محمد عصام", wa: "201090552491", insta: "xo_mohamed_essam", photo: "me.jpg" };
 const IG_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="#fff" stroke="none"/></svg>`;
 const WA_SVG = `<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2.2a9.8 9.8 0 0 0-8.4 14.8L2.3 21.8l4.9-1.3A9.8 9.8 0 1 0 12 2.2Zm0 1.8a8 8 0 1 1-4.1 14.9l-.3-.2-2.9.8.8-2.8-.2-.3A8 8 0 0 1 12 4Z"/><path d="M9 7.4c-.2-.4-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.3.3-.9.9-.9 2.2s1 2.6 1.1 2.8c.1.2 1.9 3 4.7 4.1 2.3.9 2.8.7 3.3.7.5-.1 1.6-.7 1.8-1.3.2-.6.2-1.2.2-1.3-.1-.1-.3-.2-.6-.3l-1.9-.9c-.3-.1-.4-.2-.6.1l-.8 1c-.2.2-.3.2-.6.1-.3-.2-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.4.1-.6l.4-.5.3-.5c.1-.2 0-.4 0-.5L9 7.4Z"/></svg>`;
 function contactCard() {
@@ -680,7 +680,7 @@ function tick(force) {
   } else if (ph === "idle" && document.title !== "ذاكِر — مؤقت المذاكرة") document.title = "ذاكِر — مؤقت المذاكرة";
 }
 function notifyNow(title, body) {
-  try { if ("Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") new Notification(title, { body, icon: "icons/icon-192.png" }); } catch (e) {}
+  try { if ("Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") new Notification(title, { body, icon: "icon-192.png" }); } catch (e) {}
 }
 // بعد أي تقدّم: إنجازات + مستوى جديد
 function afterProgress() {
