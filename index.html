@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<!-- ذاكِر — © 2026 Mohamed Essam (محمد عصام). All rights reserved. -->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0d0b1a" id="themeMeta">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ذاكِر">
+<meta name="author" content="Mohamed Essam">
+<meta name="copyright" content="© 2026 Mohamed Essam">
+<meta name="description" content="ذاكِر — مؤقت مذاكرة بالعربي: ركّز، تابع امتحاناتك، وراجع قبل ما تنسى.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>ذاكِر — مؤقت المذاكرة</title>
+<meta name="claude:search" content="ذاكر: تطبيق ويب عربي لمؤقت المذاكرة بطريقة بومودورو. بتبدأ جلسة 25 أو 50 دقيقة، تتابع هدفك اليومي ومستواك، تعمل خطة لحد الامتحان، تراجع بالتكرار المتباعد والفلاش كاردز، وتسمع أصوات تركيز. فيه مواقيت الصلاة وعدّاد السرحان وتقرير أسبوعي كصورة. Pomodoro study timer PWA.">
+<style>
+:root{
+  --bg:#0d0b1a;--card:#1a1630;--card2:#231d40;--line:#2e2750;--nav:#110e22;
+  --purple:#a78bfa;--deep:#7c3aed;--green:#4ade80;--orange:#fbbf24;--red:#f87171;--pink:#f9a8d4;
+  --text:#fff;--text2:#d4cff0;--muted:#9a94bd;
+  --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
+}
+[data-th=blue]{--bg:#0a0f1e;--card:#121a30;--card2:#1a2442;--line:#26345a;--nav:#0d1426;--purple:#60a5fa;--deep:#2563eb;--text2:#cfdbf3;--muted:#8fa0c4}
+[data-th=green]{--bg:#07140f;--card:#0f2219;--card2:#153024;--line:#1f4433;--nav:#0a1912;--purple:#34d399;--deep:#059669;--text2:#cdeedd;--muted:#87b39d}
+[data-th=pink]{--bg:#170a14;--card:#261020;--card2:#33152b;--line:#4a2040;--nav:#1d0c18;--purple:#f472b6;--deep:#db2777;--text2:#f3d0e4;--muted:#c08aa9}
+[data-th=light]{--bg:#f5f3fb;--card:#fff;--card2:#efeafb;--line:#e0d9f3;--nav:#fff;--purple:#7c3aed;--deep:#7c3aed;--green:#16a34a;--orange:#d97706;--red:#dc2626;--pink:#db2777;--text:#1b1530;--text2:#3a3354;--muted:#6b6488}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,"SF Arabic","Segoe UI",Tahoma,sans-serif;overscroll-behavior:none}
+body{display:flex;flex-direction:column;-webkit-user-select:none;user-select:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+main{flex:1;overflow-y:auto;padding:calc(18px + var(--safe-t)) 18px 24px;-webkit-overflow-scrolling:touch}
+h1{font-size:26px;margin:0 0 6px;font-weight:800}
+h2{font-size:17px;margin:22px 0 8px;font-weight:700}
+.muted{color:var(--muted);font-size:15px;line-height:1.6;margin:0}
+.small{color:var(--muted);font-size:13px}
+.tiny{color:var(--muted);font-size:11px}
+.card{background:var(--card);border-radius:18px;padding:14px}
+.row3{display:flex;gap:10px;margin-top:6px}
+.stat{flex:1;background:var(--card);border-radius:16px;padding:12px 4px;text-align:center}
+.stat b{display:block;color:var(--purple);font-size:18px;font-weight:800}
+.center{display:flex;flex-direction:column;align-items:center}
+.ring{position:relative;margin:16px 0}
+.ring svg{transform:rotate(-90deg);display:block}
+.ring .lbl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .big{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums}
+.ring.lg .big{font-size:60px}
+.info{display:flex;align-items:center;gap:10px;margin-top:10px;font-weight:600;font-size:15px}
+.btn{display:block;width:100%;border:0;background:var(--deep);color:#fff;font:inherit;font-size:16px;font-weight:700;border-radius:16px;padding:15px;margin-top:16px;cursor:pointer}
+.btn.big{font-size:19px;padding:18px}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
+.btn.danger{background:#3b1530;color:var(--red)}
+.btn.ok{background:#14532d;color:#bbf7d0}
+.sbtn{border:0;background:var(--card2);color:var(--text);font:inherit;font-size:14px;border-radius:12px;padding:8px 12px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip{border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:14px;border-radius:20px;padding:8px 14px;cursor:pointer}
+.chip.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.input{width:100%;background:var(--card2);color:var(--text);border:0;border-radius:12px;padding:12px;font:inherit;font-size:16px;margin:6px 0;outline:none;direction:rtl}
+textarea.input{min-height:72px;resize:none}
+.item{margin-top:10px}
+.item .t{font-size:17px;font-weight:700}
+.item .s{color:var(--muted);font-size:13px;margin-top:3px}
+.item .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.line{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.line:last-child{border-bottom:0}
+.line b{color:var(--purple)}
+.chart{display:flex;align-items:flex-end;gap:8px;height:170px}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bar{width:100%;border-radius:7px;background:var(--deep);min-height:3px}
+.bar.hit{background:var(--green)}
+.hbar{height:10px;border-radius:6px;background:var(--card2);overflow:hidden;margin-top:6px}
+.hbar i{display:block;height:100%;background:var(--purple);border-radius:6px}
+.hbar.g i{background:var(--green)}
+.badges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.badge{background:var(--card);border-radius:14px;padding:10px 6px;text-align:center;font-size:12px;color:var(--muted)}
+.badge span{display:block;font-size:26px;margin-bottom:4px}
+.badge.off{opacity:.3;filter:grayscale(1)}
+.task{color:var(--text2);font-size:15px;padding:4px 0}
+.seg{display:flex;background:var(--card);border-radius:14px;padding:4px;margin:12px 0}
+.seg button{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-size:15px;font-weight:700;padding:10px;border-radius:11px;cursor:pointer}
+.seg button.on{background:var(--deep);color:#fff}
+.flash{background:var(--card);border-radius:22px;min-height:220px;padding:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:21px;font-weight:700;line-height:1.6;margin:14px 0;border:1px solid var(--line)}
+.flash .a{color:var(--green);margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);width:100%}
+.me{text-align:center;background:linear-gradient(135deg,var(--card2),var(--card));border:1px solid var(--line)}
+.ava{width:150px;height:200px;border-radius:22px;background:var(--deep);margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;color:#fff;overflow:hidden;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--purple),0 12px 30px #0006}
+.ava img{width:100%;height:100%;object-fit:cover;object-position:center top}
+.contact{display:flex;gap:10px;margin-top:14px}
+.soc{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:13px;color:#fff;text-decoration:none;font-weight:700;font-size:16px}
+.soc svg{width:24px;height:24px}
+.soc.wa{background:#25D366}
+.soc.ig{background:radial-gradient(circle at 30% 107%,#fdf497 0%,#fd5949 45%,#d6249f 60%,#285AEB 90%)}
+.swatch{width:44px;height:44px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+.swatch.on{border-color:var(--text)}
+nav{display:flex;border-top:1px solid var(--line);background:var(--nav);padding:8px 0 calc(6px + var(--safe-b))}
+nav button{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+nav button i{font-style:normal;font-size:21px;opacity:.5}
+nav button.on{color:var(--purple)} nav button.on i{opacity:1}
+.sheet-bg{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;z-index:10}
+.sheet-bg.show{display:flex}
+.sheet{width:100%;max-height:92vh;overflow-y:auto;background:var(--bg);border:1px solid var(--line);border-radius:24px 24px 0 0;padding:20px 20px calc(24px + var(--safe-b));animation:up .25s ease}
+.sheet-bg.mid{align-items:center;padding:24px}
+.sheet-bg.mid .sheet{border-radius:24px;text-align:center}
+.sheet img{width:100%;border-radius:16px;display:block;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.toast{position:fixed;left:16px;right:16px;top:calc(12px + var(--safe-t));background:#2a2150;border:1px solid #3d3370;color:#fff;padding:14px;border-radius:14px;text-align:center;font-weight:600;z-index:20;display:none}
+.install{background:linear-gradient(135deg,var(--card2),var(--card));border:1px solid var(--line)}
+.green{color:var(--green)} .orange{color:var(--orange)} .pink{color:var(--pink)} .red{color:var(--red)} .pur{color:var(--purple)}
+/* ===== شاشة الترحيب ===== */
+#ob{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;overflow:hidden;color:#fff;
+  background:radial-gradient(120% 70% at 85% 0%,#7c3aed 0%,transparent 60%),radial-gradient(90% 60% at 0% 100%,#c026d3aa 0%,transparent 60%),#120a2a}
+#ob.show{display:flex}
+#ob .top{display:flex;justify-content:space-between;align-items:center;padding:calc(14px + var(--safe-t)) 20px 0;min-height:48px}
+#ob .skip{background:#ffffff1a;border:0;color:#fff;font:inherit;font-size:14px;padding:8px 14px;border-radius:20px}
+#ob .stage{flex:1;position:relative}
+#ob .slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 26px;text-align:center}
+#ob .slide.in{animation:obIn .55s cubic-bezier(.2,.8,.2,1) both}
+#ob .slide.back{animation:obBack .55s cubic-bezier(.2,.8,.2,1) both}
+@keyframes obIn{from{opacity:0;transform:translateX(-60px)}to{opacity:1;transform:none}}
+@keyframes obBack{from{opacity:0;transform:translateX(60px)}to{opacity:1;transform:none}}
+#ob h1{font-size:30px;line-height:1.25;margin:26px 0 10px;animation:up2 .7s .15s both}
+#ob p.sub{color:#d8ccff;font-size:16px;line-height:1.7;margin:0;max-width:330px;animation:up2 .7s .3s both}
+@keyframes up2{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+#ob .bottom{padding:0 22px calc(22px + var(--safe-b))}
+#ob .dots{display:flex;gap:7px;justify-content:center;margin-bottom:18px}
+#ob .dots i{height:8px;width:8px;border-radius:4px;background:#ffffff40;transition:width .35s,background .35s}
+#ob .dots i.on{width:26px;background:#fff}
+#ob .go{width:100%;border:0;border-radius:18px;padding:17px;font:inherit;font-size:18px;font-weight:800;color:#2e1065;background:#fff;box-shadow:0 10px 30px #0005;cursor:pointer}
+#ob .go:active{transform:scale(.98)}
+#ob .art{position:relative;width:250px;height:250px;display:flex;align-items:center;justify-content:center}
+/* 1: اللوجو */
+.lg-ring{stroke-dasharray:1037;stroke-dashoffset:1037;animation:draw 1.6s .2s cubic-bezier(.6,0,.2,1) forwards}
+@keyframes draw{to{stroke-dashoffset:228}}
+.lg-dot{opacity:0;animation:pop .5s 1.6s forwards,pulse 1.8s 2.1s ease-in-out infinite}
+.lg-letter{opacity:0;transform-origin:center;transform-box:fill-box;animation:popL .7s .9s cubic-bezier(.3,1.6,.5,1) forwards}
+@keyframes pop{to{opacity:1}} @keyframes popL{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
+@keyframes pulse{50%{r:20px;opacity:.75}}
+.flt{position:absolute;font-size:30px;opacity:0;animation:float 6s ease-in-out infinite}
+@keyframes float{0%{opacity:0;transform:translateY(30px) rotate(-8deg)}20%,70%{opacity:.95}100%{opacity:0;transform:translateY(-70px) rotate(10deg)}}
+/* 2: المؤقت */
+.mini{width:220px;height:220px;border-radius:50%;background:#ffffff10;display:flex;align-items:center;justify-content:center;position:relative;box-shadow:0 0 60px #a78bfa55}
+.mini svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.mini b{font-size:46px;font-variant-numeric:tabular-nums}
+.tag{position:absolute;background:#fff;color:#2e1065;font-weight:800;font-size:14px;padding:8px 12px;border-radius:14px;box-shadow:0 8px 20px #0005;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+/* 3: الخطة والكروت */
+.plan{width:240px;background:#ffffff14;border-radius:20px;padding:14px;text-align:right}
+.plan .r{font-size:13px;margin:8px 0 4px;display:flex;justify-content:space-between}
+.plan .b{height:10px;border-radius:6px;background:#ffffff22;overflow:hidden}
+.plan .b i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#4ade80,#a78bfa);width:0;animation:fill 1.6s cubic-bezier(.3,.8,.3,1) forwards}
+@keyframes fill{to{width:var(--w)}}
+.fc{width:170px;height:80px;perspective:600px;margin-top:16px;animation:bob 3.4s ease-in-out infinite}
+.fc>div{width:100%;height:100%;position:relative;transform-style:preserve-3d;animation:flip 4s ease-in-out infinite}
+.fc span{position:absolute;inset:0;border-radius:16px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 10px 24px #0006;padding:8px}
+.fc .f{background:#fff;color:#2e1065}.fc .k{background:#4ade80;color:#052e16;transform:rotateY(180deg)}
+@keyframes flip{0%,35%{transform:rotateY(0)}50%,85%{transform:rotateY(180deg)}100%{transform:rotateY(360deg)}}
+/* 4: التركيز والأصوات */
+.eq{display:flex;gap:6px;align-items:flex-end;height:70px}
+.eq i{width:10px;border-radius:5px;background:#fff;animation:eq 1s ease-in-out infinite alternate}
+@keyframes eq{from{height:12px}to{height:70px}}
+.pill{display:flex;align-items:center;gap:10px;background:#ffffff18;border-radius:18px;padding:10px 14px;font-weight:700;margin-top:12px;animation:up2 .6s both}
+.lvl{font-size:54px;animation:rise 2.4s ease-in-out infinite}
+@keyframes rise{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-10px) scale(1.12)}}
+/* 5: الهدف */
+.gchips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px;animation:up2 .7s .4s both}
+.gchips button{border:1px solid #ffffff40;background:#ffffff10;color:#fff;font:inherit;font-size:15px;font-weight:700;border-radius:22px;padding:10px 16px;cursor:pointer}
+.gchips button.on{background:#fff;color:#2e1065;border-color:#fff}
+#obRing{transition:stroke-dashoffset .8s cubic-bezier(.3,.8,.3,1)}
+/* قصاقيص الاحتفال */
+.cf{position:absolute;top:-20px;width:10px;height:14px;border-radius:2px;animation:cf 2.2s cubic-bezier(.2,.6,.4,1) forwards;z-index:2}
+@keyframes cf{to{transform:translateY(105vh) rotate(720deg);opacity:.8}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="main"></main>
+<nav id="nav"></nav>
+<div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<div id="ob"></div>
+
+<script>
+"use strict";
+{
+// =============================================
+//  ذاكِر — نسخة الويب (PWA)
+// =============================================
+const KEY = "zaker_web_v1", DAY = 86400000;
+const DEF = { cur: null, sessions: [], subjects: [], exams: [], reviews: [], cards: [], badges: [], goal: 180, revDone: 0, cardsDone: 0, lvl: 0,
+  set: { brk: 5, longBrk: 15, longEvery: 4, eye: true, awake: true, sound: true, tone: "bell", vol: 70, vibrate: true, ring: 30,
+         amb: "off", ambVol: 50, theme: "purple", prayer: true, city: "cairo", lat: null, lng: null, pOff: { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 } } };
+let d = load();
+let popQueue = [];
+let tab = "timer", revSeg = "topics";
+
+// ---------- تخزين ----------
+function load() {
+  try { const o = JSON.parse(localStorage.getItem(KEY)); if (o) return { ...JSON.parse(JSON.stringify(DEF)), ...o, set: { ...DEF.set, ...(o.set || {}) } }; } catch (e) {}
+  return JSON.parse(JSON.stringify(DEF));
+}
+function save() {
+  d.sessions = d.sessions.filter(x => Date.now() - x.start < 365 * DAY);
+  try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
+}
+
+// ---------- حسابات ----------
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const dayKey = t => new Date(t).toDateString();
+const startOfDay = t => { const x = new Date(t); x.setHours(0, 0, 0, 0); return x.getTime(); };
+const daysLeft = t => Math.round((startOfDay(t) - startOfDay(Date.now())) / DAY);
+const toEn = x => String(x).replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function fmtMins(m) { m = Math.round(m || 0); const h = Math.floor(m / 60), r = m % 60; return h ? h + " س" + (r ? " و " + r + " د" : "") : r + " د"; }
+function fmtClock(ms) { ms = Math.max(0, ms); const m = Math.floor(ms / 60000), s = Math.floor(ms % 60000 / 1000); return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0"); }
+function fmtTime(t) { const x = new Date(t); let h = x.getHours(); const m = String(x.getMinutes()).padStart(2, "0"), ap = h < 12 ? "ص" : "م"; h = h % 12 || 12; return h + ":" + m + " " + ap; }
+function liveMins(day, now) { if (!d.cur || d.cur.done || dayKey(d.cur.start) !== day) return 0; return Math.max(0, Math.min(d.cur.mins, Math.floor((now - d.cur.start) / 60000))); }
+function minsOn(day, now = Date.now()) { return d.sessions.filter(x => dayKey(x.start) === day).reduce((a, x) => a + x.mins, 0) + liveMins(day, now); }
+function rangeMins(a, b) { let t = 0; for (let i = a; i < b; i++) t += minsOn(dayKey(Date.now() - i * DAY)); return t; }
+function streak() { let n = 0; for (let i = 0; i < 400; i++) { if (minsOn(dayKey(Date.now() - i * DAY)) > 0) n++; else if (i > 0) break; } return n; }
+function bestStreak() { const s = new Set(d.sessions.map(x => dayKey(x.start))); let b = 0, c = 0; for (let i = 400; i >= 0; i--) { if (s.has(dayKey(Date.now() - i * DAY))) { c++; b = Math.max(b, c); } else c = 0; } return b; }
+function phase(now = Date.now()) { if (!d.cur) return "idle"; if (now < d.cur.end) return "study"; if (now < d.cur.end + d.cur.breakMin * 60000) return "break"; return "idle"; }
+function examLabel(t) { const n = daysLeft(t); return n <= 0 ? "النهارده!" : n === 1 ? "بكرة" : n === 2 ? "بعد يومين" : "بعد " + n + (n <= 10 ? " أيام" : " يوم"); }
+const upcoming = () => d.exams.filter(e => daysLeft(e.date) >= 0).sort((a, b) => a.date - b.date);
+function suggestion() {
+  const ex = upcoming(); if (!ex.length) return null;
+  const wk = {}; d.sessions.filter(x => Date.now() - x.start < 7 * DAY).forEach(x => wk[x.subject] = (wk[x.subject] || 0) + x.mins);
+  let best = null;
+  for (const e of ex) { const sc = (1 / Math.max(.5, daysLeft(e.date))) * 10 / (1 + (wk[e.subject] || 0) / 60); if (!best || sc > best.sc) best = { subject: e.subject, date: e.date, sc }; }
+  return best;
+}
+const STEPS = [1, 3, 7, 14];
+const dueReviews = () => d.reviews.filter(r => r.next < startOfDay(Date.now()) + DAY).sort((a, b) => a.next - b.next);
+const total = () => d.sessions.reduce((a, x) => a + x.mins, 0);
+const tasksDone = () => d.sessions.reduce((a, x) => a + (x.tasks || []).filter(t => t.done).length, 0);
+const studyDays = () => [...new Set(d.sessions.map(x => dayKey(x.start)))];
+
+// ---------- التركيز (عدّاد السرحان) ----------
+const focusOf = s => s.mins ? Math.max(0, Math.round(100 - (s.awayMs || 0) / (s.mins * 600))) : 100;
+function avgFocus(list) { const l = list.filter(s => s.mins >= 5 && !s.manual); if (!l.length) return null; const w = l.reduce((a, s) => a + s.mins, 0); return Math.round(l.reduce((a, s) => a + focusOf(s) * s.mins, 0) / w); }
+
+// ---------- المستويات ----------
+const LEVELS = [[0, "🌱", "مبتدئ"], [60, "📗", "بيحاول"], [300, "✏️", "مجتهد"], [900, "⭐", "شاطر"], [1800, "🚀", "نجم"], [3600, "🧠", "عبقري"], [6000, "🏆", "محترف"], [10000, "👑", "أسطورة المذاكرة"]];
+const xp = () => Math.round(total() + tasksDone() * 5 + (d.revDone || 0) * 5 + (d.cardsDone || 0));
+function levelInfo() {
+  const x = xp(); let i = 0; while (i < LEVELS.length - 1 && x >= LEVELS[i + 1][0]) i++;
+  const cur = LEVELS[i], nx = LEVELS[i + 1];
+  return { i, icon: cur[1], name: cur[2], xp: x, next: nx, p: nx ? (x - cur[0]) / (nx[0] - cur[0]) : 1 };
+}
+
+const BADGES = [
+  ["first", "🌱", "أول جلسة", () => d.sessions.length >= 1],
+  ["h10", "⏳", "أول 10 ساعات", () => total() >= 600],
+  ["h50", "📚", "50 ساعة", () => total() >= 3000],
+  ["h100", "🏛", "100 ساعة!", () => total() >= 6000],
+  ["st3", "🔥", "3 أيام ورا بعض", () => bestStreak() >= 3],
+  ["st7", "💪", "أسبوع من غير ما تقطع", () => bestStreak() >= 7],
+  ["st30", "👑", "30 يوم ورا بعض", () => bestStreak() >= 30],
+  ["long", "🧠", "جلسة 50 دقيقة", () => d.sessions.some(x => x.mins >= 50)],
+  ["goal", "🎯", "حققت الهدف اليومي", () => studyDays().some(day => minsOn(day) >= d.goal)],
+  ["day6", "🚀", "6 ساعات في يوم", () => studyDays().some(day => minsOn(day) >= 360)],
+  ["early", "🌅", "ذاكرت قبل 8 الصبح", () => d.sessions.some(x => { const h = new Date(x.start).getHours(); return h >= 4 && h < 8; })],
+  ["owl", "🦉", "ذاكرت بعد نص الليل", () => d.sessions.some(x => new Date(x.start).getHours() < 4)],
+  ["tasks10", "✅", "خلّصت 10 مهام", () => tasksDone() >= 10],
+  ["focus", "📵", "جلسة 25+ دقيقة من غير ما تخرج", () => d.sessions.some(x => x.mins >= 25 && !(x.awayN > 0))],
+  ["cards50", "🃏", "راجعت 50 كارت", () => (d.cardsDone || 0) >= 50],
+  ["plan", "🗓", "خلّصت خطة مادة كاملة", () => d.exams.some(e => e.total && e.done >= e.total)],
+];
+
+// ---------- خطة الامتحان ----------
+function planToday(e) {
+  if (!e.total) return null;
+  const tk = dayKey(Date.now()), todayDone = (e.log && e.log[tk]) || 0;
+  const remStart = Math.max(0, e.total - (e.done || 0) + todayDone);
+  const days = Math.max(1, daysLeft(e.date));
+  const target = Math.min(remStart, Math.ceil(remStart / days));
+  return { target, todayDone, left: e.total - (e.done || 0) };
+}
+
+// ---------- مواقيت الصلاة (الهيئة المصرية العامة للمساحة: فجر 19.5° / عشاء 17.5°) ----------
+const CITIES = { cairo: ["القاهرة", 30.0444, 31.2357], giza: ["الجيزة", 30.0131, 31.2089], alex: ["الإسكندرية", 31.2001, 29.9187], mansoura: ["المنصورة", 31.0409, 31.3785], tanta: ["طنطا", 30.7865, 31.0004], zagazig: ["الزقازيق", 30.5877, 31.502], ismailia: ["الإسماعيلية", 30.5965, 32.2715], portsaid: ["بورسعيد", 31.2653, 32.3019], suez: ["السويس", 29.9668, 32.5498], fayoum: ["الفيوم", 29.3084, 30.8428], minya: ["المنيا", 28.0871, 30.7618], assiut: ["أسيوط", 27.1783, 31.1859], sohag: ["سوهاج", 26.5591, 31.6957], qena: ["قنا", 26.1551, 32.716], luxor: ["الأقصر", 25.6872, 32.6396], aswan: ["أسوان", 24.0889, 32.8998], hurghada: ["الغردقة", 27.2579, 33.8116] };
+const PRAYERS = [["fajr", "الفجر"], ["dhuhr", "الظهر"], ["asr", "العصر"], ["maghrib", "المغرب"], ["isha", "العشاء"]];
+function coords() { if (d.set.city === "gps" && d.set.lat != null) return [d.set.lat, d.set.lng]; const c = CITIES[d.set.city] || CITIES.cairo; return [c[1], c[2]]; }
+const ptCache = {};
+function prayerTimes(date) {
+  const raw = prayerRaw(date), off = d.set.pOff || {}, out = {};
+  for (const k in raw) out[k] = raw[k] + (off[k] || 0) * 60000;
+  return out;
+}
+function prayerRaw(date) {
+  const [lat, lng] = coords(), ck = dayKey(date) + lat + "," + lng; if (ptCache[ck]) return ptCache[ck];
+  const rad = x => x * Math.PI / 180, deg = x => x * 180 / Math.PI, fixA = a => (a % 360 + 360) % 360, fixH = h => (h % 24 + 24) % 24;
+  let y = date.getFullYear(), m = date.getMonth() + 1; const dd = date.getDate();
+  if (m <= 2) { y--; m += 12; }
+  const A = Math.floor(y / 100), B = 2 - A + Math.floor(A / 4);
+  const jd = Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + dd + B - 1524.5 - lng / (15 * 24);
+  const sun = t => { const D = jd + t - 2451545, g = fixA(357.529 + .98560028 * D), q = fixA(280.459 + .98564736 * D),
+    L = fixA(q + 1.915 * Math.sin(rad(g)) + .02 * Math.sin(rad(2 * g))), e = 23.439 - .00000036 * D,
+    RA = deg(Math.atan2(Math.cos(rad(e)) * Math.sin(rad(L)), Math.cos(rad(L)))) / 15;
+    return { decl: deg(Math.asin(Math.sin(rad(e)) * Math.sin(rad(L)))), eqt: q / 15 - fixH(RA) }; };
+  const noon = t => fixH(12 - sun(t).eqt);
+  const angleT = (ang, t, ccw) => { const dc = sun(t).decl; const T = deg(Math.acos((-Math.sin(rad(ang)) - Math.sin(rad(dc)) * Math.sin(rad(lat))) / (Math.cos(rad(dc)) * Math.cos(rad(lat))))) / 15; return noon(t) + (ccw ? -T : T); };
+  const asrT = t => { const dc = sun(t).decl; return angleT(-deg(Math.atan(1 / (1 + Math.tan(rad(Math.abs(lat - dc)))))), t); };
+  const base = new Date(date); base.setHours(0, 0, 0, 0);
+  const tz = -base.getTimezoneOffset() / 60, adj = h => h + tz - lng / 15;
+  const raw = { fajr: angleT(19.5, 5 / 24, true), dhuhr: noon(.5), asr: asrT(13 / 24), maghrib: angleT(.833, 18 / 24), isha: angleT(17.5, 18 / 24) };
+  const extra = { fajr: 1, dhuhr: 1, asr: 0, maghrib: 2, isha: 1 };
+  const out = {}; for (const k in raw) out[k] = base.getTime() + (Math.round(adj(raw[k]) * 60) + extra[k]) * 60000;
+  return ptCache[ck] = out;
+}
+function nextPrayer(after = Date.now()) {
+  for (let i = 0; i < 2; i++) { const pt = prayerTimes(new Date(after + i * DAY)); for (const [k, n] of PRAYERS) if (pt[k] > after) return { k, name: n, t: pt[k] }; }
+  return null;
+}
+
+// ---------- صوت + إبقاء الشاشة شغالة ----------
+let actx = null, wake = null;
+function unlockAudio() { try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+  try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch (e) {} }
+let alarmT = null, alarmEnd = 0;
+function note(out, f, t, dur, vol, type = "sine", attack = .01) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.0002, vol), t + attack);
+  g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + .05);
+}
+const SOUNDS = {
+  bell: { name: "🔔 جرس هادي", every: 3500, play(o, t, v) { [[523.25, 0], [659.25, .5]].forEach(([f, dt]) => { note(o, f, t + dt, 2.4, v * .8); note(o, f * 2.01, t + dt, 1.2, v * .18); note(o, f * 3.0, t + dt, .6, v * .07); }); } },
+  chimes: { name: "🎐 أجراس رياح", every: 4000, play(o, t, v) { const sc = [784, 880, 1047, 1175, 1319, 1568]; for (let i = 0; i < 5; i++) { const f = sc[Math.floor(Math.random() * sc.length)]; note(o, f, t + i * .32 + Math.random() * .08, 2.2, v * .45); note(o, f * 2.76, t + i * .32, .5, v * .05); } } },
+  marimba: { name: "🎵 ماريمبا", every: 3000, play(o, t, v) { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { note(o, f, t + i * .16, .7, v * .75); note(o, f * 4, t + i * .16, .12, v * .12); }); } },
+  bowl: { name: "🪷 وعاء تأمل", every: 6000, play(o, t, v) { note(o, 220, t, 5.5, v * .6, "sine", .05); note(o, 221.5, t, 5.5, v * .4, "sine", .05); note(o, 440 * 1.33, t, 3.5, v * .15, "sine", .05); note(o, 660 * 1.5, t, 2, v * .06, "sine", .05); } },
+  drop: { name: "💧 قطرات", every: 2500, play(o, t, v) { [0, .25, .6].forEach((dt, i) => { const g = actx.createGain(), os = actx.createOscillator(); os.type = "sine"; os.frequency.setValueAtTime(900 + i * 150, t + dt); os.frequency.exponentialRampToValueAtTime(1600 + i * 200, t + dt + .09); g.gain.setValueAtTime(.0001, t + dt); g.gain.exponentialRampToValueAtTime(v * .7, t + dt + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dt + .25); os.connect(g); g.connect(o); os.start(t + dt); os.stop(t + dt + .3); }); } },
+  alarm: { name: "⏰ منبّه (عالي)", every: 1300, play(o, t, v) { [[0, 988], [.18, 1319], [.36, 988], [.54, 1319]].forEach(([dt, f]) => { note(o, f, t + dt, .16, v * .8, "square"); note(o, f * 2, t + dt, .16, v * .4); }); } },
+};
+function playOnce(tone) {
+  if (!actx) return;
+  const vol = Math.pow((d.set.vol ?? 70) / 100, 1.6);
+  if (vol <= 0) return;
+  const out = actx.createGain(), comp = actx.createDynamicsCompressor(); out.connect(comp); comp.connect(actx.destination);
+  (SOUNDS[tone] || SOUNDS.bell).play(out, actx.currentTime + .02, vol);
+}
+function chime(secs = 30) {
+  if (!d.set.sound || !actx) return;
+  try { if (actx.state !== "running") actx.resume(); } catch (e) {}
+  stopAlarm(); alarmEnd = Date.now() + secs * 1000;
+  const tone = SOUNDS[d.set.tone] ? d.set.tone : "bell";
+  const loop = () => { if (Date.now() > alarmEnd) return stopAlarm(); try { playOnce(tone); } catch (e) {} if (d.set.vibrate) try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {} };
+  loop(); if (secs > 1) { alarmT = setInterval(loop, SOUNDS[tone].every); toast("🔔 دوس في أي حتة عشان توقف الصوت", Math.min(secs, 30) * 1000); }
+}
+function stopAlarm() { if (alarmT) { clearInterval(alarmT); alarmT = null; $("toast").style.display = "none"; } }
+document.addEventListener("pointerdown", e => { if (!e.target.closest("[data-act=testSound]")) stopAlarm(); }, true);
+
+// ---------- أصوات التركيز في الخلفية ----------
+const AMB = { off: "🔇 من غير", rain: "🌧 مطر", sea: "🌊 بحر", fan: "🌀 مروحة", brown: "🟤 هدوء", white: "⚪ ضوضاء بيضاء" };
+let amb = null, noiseBufs = {};
+function noiseBuf(kind) {
+  if (noiseBufs[kind]) return noiseBufs[kind];
+  const sr = actx.sampleRate, len = sr * 6, b = actx.createBuffer(2, len, sr);
+  for (let ch = 0; ch < 2; ch++) {
+    const x = b.getChannelData(ch); let last = 0, b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+    for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1;
+      if (kind === "white") x[i] = w * .5;
+      else if (kind === "brown") { last = (last + .02 * w) / 1.02; x[i] = last * 3.5; }
+      else { b0 = .99886 * b0 + w * .0555179; b1 = .99332 * b1 + w * .0750759; b2 = .969 * b2 + w * .153852; b3 = .8665 * b3 + w * .3104856; b4 = .55 * b4 + w * .5329522; b5 = -.7616 * b5 - w * .016898; x[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * .5362) * .11; b6 = w * .115926; } }
+    // تنعيم أول وآخر الملف عشان التكرار مايبقاش فيه تكّة
+    const f = 2000; for (let i = 0; i < f; i++) { const k = i / f; x[len - f + i] = x[len - f + i] * (1 - k) + x[i] * k; }
+  }
+  return noiseBufs[kind] = b;
+}
+function src(kind) { const s = actx.createBufferSource(); s.buffer = noiseBuf(kind); s.loop = true; s.loopEnd = s.buffer.duration - 2000 / actx.sampleRate; return s; }
+function filt(type, f, q = .7) { const x = actx.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q; return x; }
+function startAmb() {
+  stopAmb(true);
+  if (!actx || d.set.amb === "off" || phase() !== "study") return;
+  try { if (actx.state !== "running") actx.resume(); } catch (e) {}
+  const master = actx.createGain(), t = actx.currentTime, nodes = [];
+  master.gain.setValueAtTime(.0001, t); master.gain.exponentialRampToValueAtTime(Math.max(.001, Math.pow(d.set.ambVol / 100, 1.6) * .9), t + 2);
+  master.connect(actx.destination);
+  const k = d.set.amb;
+  if (k === "rain") { const a = src("pink"), hp = filt("highpass", 500), lp = filt("lowpass", 7000), g = actx.createGain(); g.gain.value = .9; a.connect(hp); hp.connect(lp); lp.connect(g); g.connect(master);
+    const b = src("brown"), g2 = actx.createGain(); g2.gain.value = .5; b.connect(g2); g2.connect(master); nodes.push(a, b); }
+  if (k === "sea") { const a = src("brown"), lp = filt("lowpass", 900), g = actx.createGain(), lfo = actx.createOscillator(), lg = actx.createGain();
+    g.gain.value = .55; lfo.frequency.value = .09; lg.gain.value = .45; lfo.connect(lg); lg.connect(g.gain); a.connect(lp); lp.connect(g); g.connect(master);
+    const s = src("pink"), hp = filt("highpass", 1500), sg = actx.createGain(), l2 = actx.createGain(); sg.gain.value = .0; l2.gain.value = .18; lfo.connect(l2); l2.connect(sg.gain); s.connect(hp); hp.connect(sg); sg.connect(master);
+    nodes.push(a, lfo, s); }
+  if (k === "fan") { const a = src("white"), lp = filt("lowpass", 380), lp2 = filt("lowpass", 900), g = actx.createGain(); g.gain.value = 1.6; a.connect(lp); lp.connect(lp2); lp2.connect(g); g.connect(master); nodes.push(a); }
+  if (k === "brown") { const a = src("brown"), g = actx.createGain(); g.gain.value = .8; a.connect(g); g.connect(master); nodes.push(a); }
+  if (k === "white") { const a = src("white"), lp = filt("lowpass", 9000), g = actx.createGain(); g.gain.value = .35; a.connect(lp); lp.connect(g); g.connect(master); nodes.push(a); }
+  nodes.forEach(n => n.start());
+  amb = { master, nodes };
+}
+function stopAmb(now) {
+  if (!amb) return; const a = amb; amb = null;
+  try { const t = actx.currentTime; a.master.gain.cancelScheduledValues(t); a.master.gain.setValueAtTime(a.master.gain.value, t); a.master.gain.exponentialRampToValueAtTime(.0001, t + (now ? .15 : 1.5)); setTimeout(() => a.nodes.forEach(n => { try { n.stop(); } catch (e) {} }), now ? 200 : 1600); } catch (e) {}
+}
+function setAmbVol() { if (amb) try { amb.master.gain.setTargetAtTime(Math.max(.001, Math.pow(d.set.ambVol / 100, 1.6) * .9), actx.currentTime, .1); } catch (e) {} }
+
+async function keepAwake(on) {
+  try {
+    if (on && d.set.awake && "wakeLock" in navigator && !wake) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => wake = null); }
+    if (!on && wake) { await wake.release(); wake = null; }
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => {
+  const now = Date.now();
+  if (document.visibilityState === "hidden") {
+    if (phase(now) === "study" && d.cur && !d.cur.awayAt) { d.cur.awayAt = now; save(); }
+  } else {
+    if (d.cur && d.cur.awayAt) {
+      const dt = Math.min(now, d.cur.end) - d.cur.awayAt; delete d.cur.awayAt;
+      if (dt > 3000) { d.cur.awayN = (d.cur.awayN || 0) + 1; d.cur.awayMs = (d.cur.awayMs || 0) + dt; if (now < d.cur.end) setTimeout(() => toast("📵 رجعت! كنت برا التطبيق " + (dt < 60000 ? Math.round(dt / 1000) + " ثانية" : Math.round(dt / 60000) + " دقيقة")), 300); }
+      save();
+    }
+    if (phase() === "study") { keepAwake(true); unlockAudio(); if (d.set.amb !== "off") startAmb(); }
+    tick(true);
+  }
+});
+
+// ---------- واجهة: عناصر صغيرة ----------
+const $ = id => document.getElementById(id);
+function ring(size, p, color, big, small, id) {
+  const sw = 16, r = (size - sw) / 2, c = 2 * Math.PI * r, off = c * (1 - Math.max(0, Math.min(1, p)));
+  return `<div class="ring ${size > 260 ? "lg" : ""}" style="width:${size}px;height:${size}px">
+    <svg width="${size}" height="${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" style="stroke:var(--line)" stroke-width="${sw}" fill="none"/>
+    <circle ${id ? `id="${id}"` : ""} cx="${size / 2}" cy="${size / 2}" r="${r}" style="stroke:var(${color})" stroke-width="${sw}" fill="none" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}"/></svg>
+    <div class="lbl"><div class="big" ${id ? `id="${id}T"` : ""}>${big}</div><div class="small" ${id ? `id="${id}L"` : ""}>${small}</div></div></div>`;
+}
+const chips = (items, sel, act, label = v => v) => `<div class="chips">${items.map(v => `<button class="chip ${String(v) === String(sel) ? "on" : ""}" data-act="${act}" data-v="${esc(v)}">${esc(label(v))}</button>`).join("")}</div>`;
+const hbar = (p, g) => `<div class="hbar ${g ? "g" : ""}"><i style="width:${Math.round(Math.max(0, Math.min(1, p)) * 100)}%"></i></div>`;
+function toast(msg, ms = 3500) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", ms); }
+const sheetOpen = () => $("sheetBg").classList.contains("show");
+function openSheet(html, mid) { $("sheet").innerHTML = html; $("sheetBg").className = "sheet-bg show" + (mid ? " mid" : ""); $("sheet").scrollTop = 0; }
+function closeSheet() { $("sheetBg").className = "sheet-bg"; $("sheet").innerHTML = ""; if (popQueue.length) { const h = popQueue.shift(); setTimeout(() => openSheet(h, true), 350); } }
+function popup(html) { if (sheetOpen()) popQueue.push(html); else openSheet(html, true); }
+$("sheetBg").addEventListener("click", e => { if (e.target.id === "sheetBg") closeSheet(); });
+const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+function applyTheme() {
+  document.documentElement.dataset.th = d.set.theme;
+  setTimeout(() => { $("themeMeta").content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(); }, 0);
+}
+
+// ---------- الشاشات ----------
+const TIPS = ["ركّز في صفحة واحدة بس", "اكتب أهم 3 نقط بإيدك", "لو سرحت، ارجع للسطر اللي وقفت عنده", "مية جنبك؟ 💧", "افهم الأول، الحفظ بعدين", "الموبايل مقلوب على وشّه؟ 📵"];
+function levelCard() {
+  const L = levelInfo();
+  return `<div class="card info" style="display:block" data-act="tab" data-v="stats"><div style="display:flex;justify-content:space-between;align-items:center">
+    <span>${L.icon} ${L.name}</span><span class="small">${L.next ? "فاضل " + (L.next[0] - L.xp) + " نقطة لـ " + L.next[1] + " " + L.next[2] : "أعلى مستوى! 👑"}</span></div>${hbar(L.p)}</div>`;
+}
+function planCard() {
+  const rows = upcoming().filter(e => e.total).map(e => { const p = planToday(e); if (!p) return "";
+    const ok = p.todayDone >= p.target;
+    return `<div class="line"><span>${esc(e.subject)}: ${p.target ? p.target + " " + esc(e.unit || "شابتر") : "مفيش النهارده"}</span><b class="${ok ? "green" : ""}">${ok ? "✓ خلصت" : p.todayDone + " من " + p.target}</b></div>`; }).join("");
+  return rows ? `<div class="card" style="margin-top:10px" data-act="tab" data-v="exams"><b>🗓 خطة النهارده</b>${rows}</div>` : "";
+}
+function prayerCard() {
+  if (!d.set.prayer) return "";
+  const np = nextPrayer(); if (!np) return "";
+  const m = Math.round((np.t - Date.now()) / 60000);
+  return `<div class="card info" style="color:var(--text2)">🕌 <span>${np.name} ${fmtTime(np.t)} <span class="small">(${m < 60 ? "بعد " + m + " د" : "بعد " + fmtMins(m)})</span></span></div>`;
+}
+function viewTimer(now) {
+  const ph = phase(now), today = minsOn(dayKey(now), now);
+  if (ph === "idle") {
+    const ex = upcoming()[0], sg = suggestion(), due = dueReviews().length + dueCards().length;
+    return `<h1>ذاكِر</h1>
+      <div class="center">${ring(230, today / d.goal, today >= d.goal ? "--green" : "--purple", fmtMins(today), "النهارده من " + fmtMins(d.goal))}</div>
+      <div class="row3"><div class="stat"><b>🔥 ${streak()}</b><span class="tiny">أيام ورا بعض</span></div>
+        <div class="stat"><b>${fmtMins(rangeMins(0, 7))}</b><span class="tiny">آخر 7 أيام</span></div>
+        <div class="stat"><b>🏆 ${d.badges.length}</b><span class="tiny">إنجاز</span></div></div>
+      ${levelCard()}
+      ${planCard()}
+      ${ex && !ex.total ? `<div class="card info orange">📅 <span>${esc(ex.subject)} ${examLabel(ex.date)}</span></div>` : ""}
+      ${due ? `<div class="card info pink" data-act="tab" data-v="reviews">🧠 <span>عندك ${due} مراجعة النهارده</span></div>` : ""}
+      ${prayerCard()}
+      ${sg ? `<div class="card info" style="color:var(--muted)">💡 <span>المقترح: ذاكر ${esc(sg.subject)}</span></div>` : ""}
+      <button class="btn big" data-act="startSheet">▶️  ابدأ مذاكرة</button>
+      ${!isStandalone() ? `<div class="card install" style="margin-top:16px"><b>📲 ثبّته على موبايلك</b>
+        <p class="small" style="margin:6px 0 0">آيفون: دوس زرار المشاركة في Safari ← «إضافة إلى الشاشة الرئيسية».<br>أندرويد: من قايمة Chrome ← «تثبيت التطبيق».</p></div>` : ""}`;
+  }
+  const study = ph === "study";
+  const left = study ? d.cur.end - now : d.cur.end + d.cur.breakMin * 60000 - now;
+  const tot = study ? d.cur.end - d.cur.start : d.cur.breakMin * 60000;
+  return `<h1>${study ? "📖 " + esc(d.cur.subject || "وقت المذاكرة") : "خلصت الجلسة 🎉"}</h1>
+    <div class="center">${ring(280, left / tot, study ? "--purple" : "--green", fmtClock(left), study ? "فاضل على الراحة" : "☕️ راحة", "rg")}</div>
+    <p class="muted" id="tip" style="text-align:center">${study ? TIPS[Math.floor((now - d.cur.start) / 300000) % TIPS.length] : "قوم اتحرك واشرب مية 😄"}</p>
+    ${study && d.cur.awayN ? `<p class="small" style="text-align:center">📵 خرجت من التطبيق ${d.cur.awayN} مرة</p>` : ""}
+    ${study ? `<div class="chips" style="justify-content:center">${Object.entries(AMB).map(([k, n]) => `<button class="chip ${d.set.amb === k ? "on" : ""}" data-act="amb" data-v="${k}">${n}</button>`).join("")}</div>` : ""}
+    ${study && d.cur.tasks.length ? `<div class="card" style="margin-top:10px">${d.cur.tasks.map(t => `<div class="task">☐ ${esc(t.t)}</div>`).join("")}</div>` : ""}
+    ${study ? `<button class="btn ghost" data-act="stopAsk">⏹  وقّف الجلسة</button>` : `<button class="btn" data-act="newFromBreak">📖  ابدأ جلسة جديدة</button>`}`;
+}
+const PERIODS = [["🌅 الفجر", 4, 8], ["☀️ الصبح", 8, 12], ["🌤 الضهر", 12, 16], ["🌇 العصر", 16, 20], ["🌙 بالليل", 20, 24], ["🦉 بعد نص الليل", 0, 4]];
+function bestTimeCard() {
+  const ss = d.sessions.filter(x => Date.now() - x.start < 30 * DAY && !x.manual);
+  if (ss.length < 3) return `<div class="card"><p class="muted">ذاكر 3 جلسات على الأقل وهقولك إنت بتركّز أكتر إمتى.</p></div>`;
+  const rows = PERIODS.map(([n, a, b]) => { const l = ss.filter(x => { const h = new Date(x.start).getHours(); return h >= a && h < b; }); return { n, m: l.reduce((s, x) => s + x.mins, 0), f: avgFocus(l) }; });
+  const mx = Math.max(...rows.map(r => r.m), 1);
+  const most = rows.reduce((a, b) => b.m > a.m ? b : a), bestF = rows.filter(r => r.f != null && r.m >= 20).sort((a, b) => b.f - a.f || b.m - a.m)[0];
+  return `<div class="card">${bestF ? `<p style="margin:0 0 4px;font-weight:700">🎯 أعلى تركيز ليك: <span class="pur">${bestF.n}</span> (${bestF.f}%)</p>` : ""}
+    <p class="small" style="margin:0 0 6px">أكتر وقت بتذاكر فيه: ${most.n}</p>
+    ${rows.filter(r => r.m).map(r => `<div style="margin-top:8px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${r.n}</span><span class="small">${fmtMins(r.m)}${r.f != null ? " · تركيز " + r.f + "%" : ""}</span></div>${hbar(r.m / mx)}</div>`).join("")}</div>`;
+}
+function viewStats() {
+  const days = []; for (let i = 6; i >= 0; i--) { const t = Date.now() - i * DAY; days.push({ n: new Date(t).toLocaleDateString("ar-EG", { weekday: "short" }), m: minsOn(dayKey(t)) }); }
+  const max = Math.max(d.goal, ...days.map(x => x.m));
+  const wk = d.sessions.filter(x => Date.now() - x.start < 7 * DAY);
+  const by = {}; wk.forEach(x => { const k = x.subject || "بدون اسم"; by[k] = (by[k] || 0) + x.mins; });
+  const tD = wk.reduce((a, x) => a + (x.tasks || []).filter(t => t.done).length, 0), tA = wk.reduce((a, x) => a + (x.tasks || []).length, 0);
+  const L = levelInfo(), f = avgFocus(wk), awayN = wk.reduce((a, x) => a + (x.awayN || 0), 0);
+  return `<h1>📊 مذاكرتك</h1>
+    <div class="row3"><div class="stat"><b>${fmtMins(minsOn(dayKey(Date.now())))}</b><span class="tiny">النهارده</span></div>
+      <div class="stat"><b>${fmtMins(rangeMins(0, 7))}</b><span class="tiny">آخر 7 أيام</span></div>
+      <div class="stat"><b>🔥 ${streak()}</b><span class="tiny">أيام ورا بعض</span></div></div>
+    <div class="card" style="margin-top:14px"><div class="chart">${days.map(x => `<div class="col">${x.m ? `<span class="tiny">${Math.round(x.m / 6) / 10}س</span>` : ""}
+      <div class="bar ${x.m >= d.goal ? "hit" : ""}" style="height:${Math.max(3, x.m / max * 130)}px"></div><span class="tiny" style="margin-top:6px">${x.n}</span></div>`).join("")}</div>
+      <p class="tiny" style="margin:8px 0 0">الأخضر = حققت هدفك (${fmtMins(d.goal)})</p></div>
+    <button class="btn" data-act="report">📸 صورة تقرير الأسبوع</button>
+    <button class="btn ghost" data-act="manualSheet">➕ ضيف مذاكرة بإيدك</button>
+    <h2>${L.icon} مستواك: ${L.name}</h2>
+    <div class="card"><div style="display:flex;justify-content:space-between"><b class="pur">${L.xp} نقطة</b><span class="small">${L.next ? "اللي بعده: " + L.next[1] + " " + L.next[2] + " (" + L.next[0] + ")" : "وصلت للآخر 👑"}</span></div>${hbar(L.p)}
+      <p class="tiny" style="margin:8px 0 0">كل دقيقة مذاكرة = نقطة · كل مهمة أو مراجعة = 5 · كل كارت = 1</p></div>
+    <h2>📵 التركيز (آخر 7 أيام)</h2>
+    <div class="card"><div class="line"><span>متوسط تركيزك</span><b>${f == null ? "—" : f + "%"}</b></div><div class="line"><span>خرجت من التطبيق وانت بتذاكر</span><b>${awayN} مرة</b></div></div>
+    <h2>⏰ أحسن وقت ليك</h2>${bestTimeCard()}
+    <h2>📘 المواد (آخر 7 أيام)</h2><div class="card">${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="line"><span>${esc(k)}</span><b>${fmtMins(v)}</b></div>`).join("") || `<p class="muted">لسه مفيش</p>`}</div>
+    <h2>✅ المهام</h2><div class="card"><div class="line"><span>خلّصت الأسبوع ده</span><b>${tD} من ${tA}</b></div></div>
+    <h2>🏆 الإنجازات (${d.badges.length} من ${BADGES.length})</h2>
+    <div class="badges">${BADGES.map(b => `<div class="badge ${d.badges.includes(b[0]) ? "" : "off"}"><span>${b[1]}</span>${b[2]}</div>`).join("")}</div>`;
+}
+let exUnit = "شابتر";
+function viewExams() {
+  const ex = upcoming(), min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  return `<h1>📅 الامتحانات</h1><p class="muted">اكتب عدد الشباتر، وأنا أقسّمهم على الأيام اللي فاضلة لحد الامتحان.</p>
+    ${ex.map(e => { const p = planToday(e);
+      return `<div class="card item"><div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div><div class="t">${esc(e.subject)}</div><div class="s ${daysLeft(e.date) <= 3 ? "red" : "orange"}">${examLabel(e.date)} · ${new Date(e.date).toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" })}</div></div>
+      <div style="display:flex;gap:6px"><button class="sbtn" data-act="editExam" data-v="${e.id}">✏️</button><button class="sbtn" data-act="delExam" data-v="${e.id}">🗑</button></div></div>
+      ${p ? `${hbar((e.done || 0) / e.total, e.done >= e.total)}
+        <div class="s" style="margin-top:6px">خلّصت ${e.done || 0} من ${e.total} ${esc(e.unit)} ${e.done >= e.total ? "🎉 خلصت المنهج!" : ""}</div>
+        ${e.done < e.total ? `<div style="margin-top:8px;font-weight:700">🗓 النهارده: ${p.target} ${esc(e.unit)} <span class="${p.todayDone >= p.target ? "green" : "small"}">(${p.todayDone >= p.target ? "✓ خلصت حصة النهارده" : "خلّصت " + p.todayDone})</span></div>` : ""}
+        <div class="acts"><button class="sbtn" data-act="planInc" data-v="${e.id}">✅ خلّصت ${esc(e.unit)}</button><button class="sbtn" data-act="planDec" data-v="${e.id}">↩️ تراجع</button></div>`
+      : `<div class="acts"><button class="sbtn" data-act="planSet" data-v="${e.id}">🗓 اعمل خطة</button></div>`}</div>`; }).join("")}
+    ${!ex.length ? `<p class="muted" style="margin-top:14px">مفيش امتحانات متسجلة.</p>` : ""}
+    <div class="card" style="margin-top:16px"><b>➕ امتحان جديد</b>
+      <input class="input" id="exSubj" placeholder="اسم المادة" list="subjList">
+      <datalist id="subjList">${d.subjects.map(s => `<option value="${esc(s)}">`).join("")}</datalist>
+      <input class="input" id="exDate" type="date" min="${min}">
+      <input class="input" id="exTotal" inputmode="numeric" placeholder="عدد الشباتر أو المحاضرات (اختياري)">
+      ${chips(["شابتر", "محاضرة", "صفحة", "درس"], exUnit, "exUnit")}
+      <button class="btn" data-act="addExam">✓ ضيف</button></div>`;
+}
+const CARD_INT = [0, 1, 3, 7, 14, 30];
+const dueCards = () => d.cards.filter(c => c.next < startOfDay(Date.now()) + DAY);
+function viewReviews() {
+  const seg = `<div class="seg"><button class="${revSeg === "topics" ? "on" : ""}" data-act="revSeg" data-v="topics">🧠 مواضيع (${dueReviews().length})</button><button class="${revSeg === "cards" ? "on" : ""}" data-act="revSeg" data-v="cards">🃏 كروت (${dueCards().length})</button></div>`;
+  if (revSeg === "cards") {
+    const dc = dueCards(), subs = [...new Set(d.cards.map(c => c.subject || "عام"))];
+    return `<h1>🧠 المراجعات</h1>${seg}
+      <p class="muted">سؤال من وش، وإجابة من الضهر. اللي تعرفه يرجعلك بعد أيام أكتر، واللي ماتعرفوش يرجعلك بكرة.</p>
+      ${dc.length ? `<button class="btn big" data-act="cardsStart">▶️ راجع ${dc.length} كارت</button>` : `<p class="muted" style="margin-top:12px">مفيش كروت عليك النهارده 👌</p>`}
+      <div class="card" style="margin-top:16px"><b>➕ كارت جديد</b>
+        <input class="input" id="cQ" placeholder="السؤال، مثلاً: يعني إيه Deadlock؟">
+        <textarea class="input" id="cA" placeholder="الإجابة"></textarea>
+        <input class="input" id="cS" placeholder="المادة (اختياري)" list="subjList2" value="${esc(d.subjects[0] || "")}">
+        <datalist id="subjList2">${d.subjects.map(s => `<option value="${esc(s)}">`).join("")}</datalist>
+        <button class="btn" data-act="cardAdd">✓ ضيف الكارت</button></div>
+      ${subs.map(s => { const l = d.cards.filter(c => (c.subject || "عام") === s);
+        return `<h2>${esc(s)} (${l.length})</h2>${l.map(c => `<div class="card item" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><div style="font-weight:700">${esc(c.q)}</div><div class="s">صندوق ${c.box + 1} من ${CARD_INT.length} · ${c.next < startOfDay(Date.now()) + DAY ? "عليك النهارده" : examLabel(c.next)}</div></div><button class="sbtn" data-act="cardDel" data-v="${c.id}">🗑</button></div>`).join("")}`; }).join("")}`;
+  }
+  const due = dueReviews(), later = d.reviews.filter(r => !due.includes(r)).sort((a, b) => a.next - b.next);
+  const item = (r, isDue) => `<div class="card item"><div class="t">${isDue ? "🔴" : "⏳"} ${esc(r.topic)}</div>
+    <div class="s">${isDue ? "عليك مراجعته النهارده" : examLabel(r.next)} · المرحلة ${r.stage + 1} من ${STEPS.length}</div>
+    <div class="acts"><button class="sbtn" data-act="revDone" data-v="${r.id}">✅ راجعته</button>
+      ${isDue ? `<button class="sbtn" data-act="revLater" data-v="${r.id}">⏭ بكرة</button>` : ""}
+      <button class="sbtn" data-act="revDel" data-v="${r.id}">🗑</button></div></div>`;
+  return `<h1>🧠 المراجعات</h1>${seg}<p class="muted">بتراجع كل موضوع بعد يوم ← 3 أيام ← أسبوع ← أسبوعين، وبعدها بيبقى ثابت في دماغك.</p>
+    <div class="card" style="margin-top:14px;display:flex;gap:8px;align-items:center">
+      <input class="input" id="revTopic" placeholder="موضوع جديد، مثلاً: OS شابتر 3" style="margin:0;flex:1"><button class="sbtn" data-act="revAdd">➕</button></div>
+    ${due.map(r => item(r, true)).join("")}
+    ${!due.length ? `<p class="muted" style="margin-top:14px">مفيش مراجعات النهارده 👌</p>` : ""}
+    ${later.length ? `<h2>الجاية</h2>${later.map(r => item(r, false)).join("")}` : ""}`;
+}
+// ---------- التواصل ----------
+const CONTACT = { name: "محمد عصام", wa: "201090552491", insta: "xo_mohamed_essam", photo: "icons/me.jpg" };
+const IG_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="#fff" stroke="none"/></svg>`;
+const WA_SVG = `<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2.2a9.8 9.8 0 0 0-8.4 14.8L2.3 21.8l4.9-1.3A9.8 9.8 0 1 0 12 2.2Zm0 1.8a8 8 0 1 1-4.1 14.9l-.3-.2-2.9.8.8-2.8-.2-.3A8 8 0 0 1 12 4Z"/><path d="M9 7.4c-.2-.4-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.3.3-.9.9-.9 2.2s1 2.6 1.1 2.8c.1.2 1.9 3 4.7 4.1 2.3.9 2.8.7 3.3.7.5-.1 1.6-.7 1.8-1.3.2-.6.2-1.2.2-1.3-.1-.1-.3-.2-.6-.3l-1.9-.9c-.3-.1-.4-.2-.6.1l-.8 1c-.2.2-.3.2-.6.1-.3-.2-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.4.1-.6l.4-.5.3-.5c.1-.2 0-.4 0-.5L9 7.4Z"/></svg>`;
+function contactCard() {
+  const msg = encodeURIComponent("أهلاً يا محمد، عندي مشكلة أو اقتراح في تطبيق ذاكِر: ");
+  return `<div class="card me" style="margin-top:22px">
+    <div class="ava">${CONTACT.photo ? `<img src="${CONTACT.photo}" alt="${CONTACT.name}" onerror="this.replaceWith(document.createTextNode('م'))">` : "م"}</div>
+    ${CONTACT.photo ? "" : `<b style="font-size:18px">${CONTACT.name}</b>`}<div style="font-weight:700;margin-top:2px">صاحب تطبيق ذاكِر</div><div class="small" style="margin-top:2px">أي مشكلة أو اقتراح، كلّمني على طول 🤍</div>
+    <div class="contact">
+      ${CONTACT.wa ? `<a class="soc wa" href="https://wa.me/${CONTACT.wa}?text=${msg}" target="_blank" rel="noopener">${WA_SVG}واتساب</a>` : ""}
+      ${CONTACT.insta ? `<a class="soc ig" href="https://instagram.com/${CONTACT.insta}" target="_blank" rel="noopener">${IG_SVG}إنستجرام</a>` : ""}
+    </div></div>`;
+}
+const THEMES = [["purple", "#7c3aed"], ["blue", "#2563eb"], ["green", "#059669"], ["pink", "#db2777"], ["light", "#f5f3fb"]];
+function viewSettings() {
+  const pt = prayerTimes(new Date());
+  return `<h1>⚙️ الإعدادات</h1>
+    <h2>🎨 الألوان</h2><div style="display:flex;gap:12px;margin:8px 0">${THEMES.map(([k, c]) => `<button class="swatch ${d.set.theme === k ? "on" : ""}" data-act="theme" data-v="${k}" style="background:${c};${k === "light" ? "box-shadow:inset 0 0 0 1px #ccc" : ""}" aria-label="${k}"></button>`).join("")}</div>
+    <h2>🎯 الهدف اليومي</h2>${chips([60, 120, 180, 240, 300, 360], d.goal, "setGoal", fmtMins)}
+    <h2>☕️ الراحة القصيرة</h2>${chips([3, 5, 7, 10], d.set.brk, "set:brk", v => v + " د")}
+    <h2>🛋 الراحة الطويلة</h2>${chips([10, 15, 20, 30], d.set.longBrk, "set:longBrk", v => v + " د")}
+    <p class="small">كل كام جلسة؟</p>${chips([3, 4, 5], d.set.longEvery, "set:longEvery", v => v + " جلسات")}
+    <h2>🔔 صوت لما الوقت يخلص</h2>${chips(["true", "false"], String(d.set.sound), "setB:sound", v => v === "true" ? "شغال" : "مقفول")}
+    ${d.set.sound ? `<p class="small">نوع الصوت (دوس عشان تسمعه)</p>
+    <div class="chips">${Object.entries(SOUNDS).map(([k, x]) => `<button class="chip ${d.set.tone === k ? "on" : ""}" data-act="pickTone" data-v="${k}">${x.name}</button>`).join("")}</div>
+    <p class="small" style="display:flex;justify-content:space-between"><span>مستوى الصوت</span><b id="volLbl" class="pur">${d.set.vol}%</b></p>
+    <div style="display:flex;align-items:center;gap:10px"><span>🔈</span><input type="range" id="vol" min="0" max="100" step="5" value="${d.set.vol}" style="flex:1;accent-color:var(--purple);height:32px"><span>🔊</span></div>
+    <p class="small">الصوت يفضل يرن لحد ما تدوس</p>${chips(["10", "30", "60"], String(d.set.ring || 30), "set:ring", v => v + " ثانية")}
+    <p class="small">اهتزاز مع الصوت (أندرويد)</p>${chips(["true", "false"], String(d.set.vibrate), "setB:vibrate", v => v === "true" ? "شغال" : "مقفول")}
+    <button class="btn ghost" data-act="testSound" style="margin-top:6px">▶️ جرّب الصوت</button>` : ""}
+    <h2>🎧 صوت في الخلفية وانت بتذاكر</h2>
+    <div class="chips">${Object.entries(AMB).map(([k, n]) => `<button class="chip ${d.set.amb === k ? "on" : ""}" data-act="ambPick" data-v="${k}">${n}</button>`).join("")}</div>
+    <p class="small" style="display:flex;justify-content:space-between"><span>مستواه</span><b id="ambLbl" class="pur">${d.set.ambVol}%</b></p>
+    <div style="display:flex;align-items:center;gap:10px"><span>🔈</span><input type="range" id="ambVol" min="0" max="100" step="5" value="${d.set.ambVol}" style="flex:1;accent-color:var(--purple);height:32px"><span>🔊</span></div>
+    <button class="btn ghost" data-act="ambTest" style="margin-top:6px">${amb && phase() !== "study" ? "⏹ وقّف التجربة" : "▶️ جرّب 10 ثواني"}</button>
+    <h2>🕌 مواقيت الصلاة</h2>${chips(["true", "false"], String(d.set.prayer), "setB:prayer", v => v === "true" ? "شغالة" : "مقفولة")}
+    ${d.set.prayer ? `<p class="small">التطبيق هينبّهك لو الصلاة جاية في نص الجلسة، ويقولك وقت الأذان.</p>
+    <div class="chips">${Object.entries(CITIES).map(([k, c]) => `<button class="chip ${d.set.city === k ? "on" : ""}" data-act="city" data-v="${k}">${c[0]}</button>`).join("")}<button class="chip ${d.set.city === "gps" ? "on" : ""}" data-act="gps">📍 موقعي</button></div>
+    <div class="card">${PRAYERS.map(([k, n]) => { const o = (d.set.pOff || {})[k] || 0;
+      return `<div class="line" style="align-items:center"><span>${n}</span><span style="display:flex;align-items:center;gap:8px">
+        <button class="sbtn" style="padding:6px 12px" data-act="pOff" data-v="${k}|1" aria-label="أخّر دقيقة">+</button>
+        <b style="min-width:78px;text-align:center">${fmtTime(pt[k])}${o ? `<br><span class="tiny" style="color:var(--orange)">${o > 0 ? "أخّرته " + o : "قدّمته " + (-o)} د</span>` : ""}</b>
+        <button class="sbtn" style="padding:6px 12px" data-act="pOff" data-v="${k}|-1" aria-label="قدّم دقيقة">−</button></span></div>`; }).join("")}</div>
+    <p class="tiny">حسب الهيئة المصرية العامة للمساحة. لو وقت صلاة مختلف عن الجامع اللي جنبك، ظبطه بـ + و −.</p>
+    ${Object.values(d.set.pOff || {}).some(x => x) ? `<button class="sbtn" data-act="pOffReset">↩️ رجّع المواعيد الأصلية</button>` : ""}` : ""}
+    <h2>👀 راحة العين كل 20 دقيقة</h2>${chips(["true", "false"], String(d.set.eye), "setB:eye", v => v === "true" ? "شغالة" : "مقفولة")}
+    <h2>💡 الشاشة تفضل منورة وانت بتذاكر</h2>${chips(["true", "false"], String(d.set.awake), "setB:awake", v => v === "true" ? "شغال" : "مقفول")}
+    <p class="tiny">في الآيفون: لو زرار الصامت (اللي على جنب) مفتوح، الصوت ممكن مايطلعش. ولو الشاشة قفلت، الصوت مش هيشتغل لحد ما تفتحها.</p>
+    <button class="btn ghost" data-act="obReplay">👋 شوف شاشة الترحيب تاني</button>
+    <button class="btn danger" data-act="resetAsk">🗑 إعادة تعيين</button>
+    ${contactCard()}
+    <p class="tiny" style="text-align:center;margin-top:16px">ذاكِر · © 2026 ${CONTACT.name} · جميع الحقوق محفوظة</p>`;
+}
+
+const TABS = [["timer", "⏱", "المؤقت"], ["stats", "📊", "إحصائيات"], ["exams", "📅", "امتحانات"], ["reviews", "🧠", "مراجعات"], ["settings", "⚙️", "إعدادات"]];
+function render() {
+  const now = Date.now(), y = $("main").scrollTop, same = render.last === tab;
+  $("main").innerHTML = tab === "timer" ? viewTimer(now) : tab === "stats" ? viewStats() : tab === "exams" ? viewExams() : tab === "reviews" ? viewReviews() : viewSettings();
+  if (same) $("main").scrollTop = y; render.last = tab;
+  const due = dueReviews().length + dueCards().length;
+  $("nav").innerHTML = TABS.map(([k, ic, t]) => `<button class="${tab === k ? "on" : ""}" data-act="tab" data-v="${k}"><i>${ic}</i>${t}${k === "reviews" && due ? " (" + due + ")" : ""}</button>`).join("");
+}
+
+// ---------- الساعة ----------
+let lastPh = phase(), eyeNext = 0, lastPrayerCheck = Date.now();
+function tick(force) {
+  const now = Date.now();
+  if (d.cur && !d.cur.done && now >= d.cur.end) {
+    const c = d.cur;
+    if (c.awayAt) { c.awayN = (c.awayN || 0) + 1; c.awayMs = (c.awayMs || 0) + Math.max(0, c.end - c.awayAt); delete c.awayAt; }
+    const s = { start: c.start, mins: c.mins, subject: c.subject || "", tasks: c.tasks || [], awayN: c.awayN || 0, awayMs: c.awayMs || 0 };
+    d.sessions.push(s); c.done = true; save();
+    stopAmb(); chime(d.set.ring || 30); keepAwake(false);
+    notifyNow("⏰ خلصت الـ " + s.mins + " دقيقة!", "برافو 👏 خد " + c.breakMin + " دقايق راحة.");
+    setTimeout(() => reviewSheet(s.start), 400);
+    afterProgress();
+    force = true;
+  }
+  if (d.cur && d.cur.done && phase(now) === "idle") { d.cur = null; save(); chime(10); notifyNow("📖 الراحة خلصت", "يلا نرجع نذاكر 💪"); force = true; }
+  if (phase(now) === "study" && d.set.eye && eyeNext && now >= eyeNext) { eyeNext += 20 * 60000; chime(1); toast("👀 ريّح عينك: بص على حاجة بعيدة 20 ثانية", 8000); }
+  // الأذان
+  if (d.set.prayer && now - lastPrayerCheck > 1000) {
+    const np = nextPrayer(lastPrayerCheck); if (np && np.t <= now && now - np.t < 60000) { toast("🕌 حان الآن أذان " + np.name, 10000); if (phase(now) === "study" && actx) playOnce("bowl"); }
+    lastPrayerCheck = now;
+  }
+  const ph = phase(now);
+  if (force || ph !== lastPh) { lastPh = ph; render(); return; }
+  if (tab === "timer" && ph !== "idle" && $("rg")) {
+    const study = ph === "study";
+    const left = study ? d.cur.end - now : d.cur.end + d.cur.breakMin * 60000 - now;
+    const tot = study ? d.cur.end - d.cur.start : d.cur.breakMin * 60000;
+    const r = +$("rg").getAttribute("r"), c = 2 * Math.PI * r;
+    $("rg").setAttribute("stroke-dashoffset", c * (1 - Math.max(0, Math.min(1, left / tot))));
+    $("rgT").textContent = fmtClock(left);
+    document.title = (study ? "📖 " : "☕️ ") + fmtClock(left) + " — ذاكِر";
+  } else if (ph === "idle" && document.title !== "ذاكِر — مؤقت المذاكرة") document.title = "ذاكِر — مؤقت المذاكرة";
+}
+function notifyNow(title, body) {
+  try { if ("Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") new Notification(title, { body, icon: "icons/icon-192.png" }); } catch (e) {}
+}
+// بعد أي تقدّم: إنجازات + مستوى جديد
+function afterProgress() {
+  const got = BADGES.filter(b => !d.badges.includes(b[0]) && b[3]());
+  if (got.length) { d.badges.push(...got.map(b => b[0])); save();
+    setTimeout(() => popup(`<div style="font-size:60px">${got[0][1]}</div><h1>إنجاز جديد!</h1>${got.map(b => `<h2 style="margin:6px 0">${b[1]} ${b[2]}</h2>`).join("")}<button class="btn" data-act="closeSheet">🎉 تمام</button>`), 900); }
+  const L = levelInfo();
+  if (L.i > (d.lvl || 0)) { d.lvl = L.i; save();
+    setTimeout(() => popup(`<div style="font-size:64px">${L.icon}</div><h1>مستوى جديد!</h1><h2 style="margin:6px 0">بقيت «${L.name}»</h2><p class="muted">${L.next ? "اللي بعده: " + L.next[1] + " " + L.next[2] : "إنت وصلت لأعلى مستوى 👑"}</p><button class="btn" data-act="closeSheet">🔥 يلا</button>`), 1000); }
+  else if (L.i < (d.lvl || 0)) { d.lvl = L.i; save(); }
+}
+
+// ---------- النوافذ ----------
+let st = { mins: 25 };
+function startSheet() {
+  const sg = suggestion(), subj = sg ? sg.subject : (d.subjects[0] || "");
+  st = { mins: 25 };
+  openSheet(`<h2 style="margin-top:0">⏱ المدة</h2>${chips([25, 50], 25, "pickMins", v => v + " دقيقة")}
+    <input class="input" id="customMins" inputmode="numeric" placeholder="أو اكتب مدة تانية (5–120)">
+    <div id="prayWarn"></div>
+    <h2>📘 بتذاكر إيه؟</h2>
+    ${sg ? `<p class="small orange" style="margin:0">💡 المقترح: ${esc(sg.subject)} (امتحانها ${examLabel(sg.date)})</p>` : ""}
+    <input class="input" id="subj" placeholder="اسم المادة (اختياري)" value="${esc(subj)}">
+    ${chips(d.subjects.slice(0, 6), subj, "pickSubj")}
+    <h2>✅ هتخلّص إيه؟ (اختياري)</h2>
+    <textarea class="input" id="tasks" placeholder="مثلاً: شابتر 3 صفحة 40-55، حل 5 مسائل"></textarea>
+    <h2>🎧 صوت في الخلفية</h2>
+    <div class="chips">${Object.entries(AMB).map(([k, n]) => `<button class="chip ${d.set.amb === k ? "on" : ""}" data-act="ambPick" data-v="${k}">${n}</button>`).join("")}</div>
+    <button class="btn big" data-act="begin">▶️  ابدأ</button>
+    <button class="btn ghost" data-act="closeSheet">إلغاء</button>`);
+  prayWarn();
+}
+function sheetMins() { const cm = $("customMins") && $("customMins").value.trim(); if (cm) { const n = parseInt(toEn(cm)); return n >= 5 && n <= 120 ? n : null; } return st.mins; }
+function prayWarn() {
+  const box = $("prayWarn"); if (!box) return; box.innerHTML = "";
+  if (!d.set.prayer) return;
+  const m = sheetMins(); if (!m) return;
+  const np = nextPrayer(); if (!np) return;
+  const until = Math.floor((np.t - Date.now()) / 60000);
+  if (until >= m) return;
+  box.innerHTML = until >= 5
+    ? `<div class="card info orange" style="display:block">🕌 ${np.name} بعد ${until} دقيقة، في نص الجلسة.<button class="sbtn" style="margin-top:8px;display:block" data-act="fitPrayer" data-v="${until}">خلّي الجلسة ${until} دقيقة بس</button></div>`
+    : `<div class="card info orange">🕌 ${np.name} ${until <= 0 ? "دلوقتي" : "بعد " + until + " دقيقة"}. صلّي الأول وارجع 🤍</div>`;
+}
+function begin() {
+  unlockAudio();
+  const mins = sheetMins(); if (!mins) return toast("اكتب رقم من 5 لـ 120");
+  const subject = $("subj").value.trim();
+  const tasks = $("tasks").value.split(/[،,\n]/).map(x => x.trim()).filter(Boolean).slice(0, 6);
+  const doneToday = d.sessions.filter(x => dayKey(x.start) === dayKey(Date.now())).length;
+  const breakMin = (doneToday + 1) % d.set.longEvery === 0 ? d.set.longBrk : d.set.brk;
+  const now = Date.now();
+  d.cur = { start: now, end: now + mins * 60000, mins, breakMin, subject, tasks: tasks.map(t => ({ t, done: false })), awayN: 0, awayMs: 0 };
+  if (subject) d.subjects = [subject, ...d.subjects.filter(x => x !== subject)].slice(0, 12);
+  save(); closeSheet(); tab = "timer"; eyeNext = now + 20 * 60000;
+  keepAwake(true); startAmb();
+  try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (e) {}
+  render();
+}
+function stopAsk() {
+  openSheet(`<h1>توقف الجلسة؟</h1>
+    <button class="btn" data-act="stop" data-v="count">وقّفها واحسب اللي ذاكرته</button>
+    <button class="btn danger" data-act="stop" data-v="nocount">وقّفها ومتحسبهاش (كنت بجرب)</button>
+    <button class="btn ghost" data-act="closeSheet">لأ، كمّل</button>`, true);
+}
+function stop(count) {
+  const c = d.cur; if (!c) return closeSheet();
+  const done = Math.floor((Date.now() - c.start) / 60000);
+  stopAmb();
+  let s = null;
+  if (count && done >= 1) { s = { start: c.start, mins: Math.min(done, c.mins), subject: c.subject, tasks: c.tasks, awayN: c.awayN || 0, awayMs: c.awayMs || 0 }; d.sessions.push(s); }
+  d.cur = null; save(); keepAwake(false); closeSheet(); render();
+  if (s) { setTimeout(() => reviewSheet(s.start), 300); afterProgress(); }
+}
+let revStart = null;
+function reviewSheet(start) {
+  const s = d.sessions.find(x => x.start === start); if (!s) return;
+  revStart = start;
+  const done = (s.tasks || []).filter(t => t.done).map(t => t.t), f = focusOf(s);
+  const html = `<h1>خلصت الجلسة 🎉</h1>
+    <div class="card" style="margin-top:10px"><div class="line"><span>⏱ ذاكرت</span><b>${fmtMins(s.mins)}</b></div>
+      <div class="line"><span>🎯 تركيزك</span><b class="${f >= 90 ? "green" : f >= 70 ? "orange" : "red"}">${f}%</b></div>
+      <div class="line"><span>📵 خرجت من التطبيق</span><b>${s.awayN ? s.awayN + " مرة" : "ولا مرة 💪"}</b></div></div>
+    ${(s.tasks || []).length ? `<h2>✅ خلّصت إيه؟</h2>${s.tasks.map((t, i) => `<div class="task" style="font-size:17px;cursor:pointer" data-act="toggleTask" data-v="${i}">${t.done ? "✅" : "⬜️"} ${esc(t.t)}</div>`).join("")}` : ""}
+    ${s.mins >= 10 || (s.tasks || []).length ? `<h2>🧠 تضيفه للمراجعات؟</h2><p class="small" style="margin:0">هفكّرك تراجعه بعد يوم، و3 أيام، وأسبوع، وأسبوعين.</p>
+    <input class="input" id="revT" value="${esc(done.length ? done.join("، ") : s.subject || "")}" placeholder="الموضوع">
+    <button class="btn" data-act="revFromSession">➕ ضيفه للمراجعات</button>` : ""}
+    <button class="btn ghost" data-act="closeSheet">تمام</button>`;
+  if (sheetOpen()) popQueue.unshift(html); else openSheet(html);
+}
+// ---------- كروت المراجعة ----------
+let cq = [], cShow = false, cStats = { ok: 0, no: 0 };
+function cardsSheet() {
+  const c = cq[0];
+  if (!c) { openSheet(`<div style="font-size:56px">🎉</div><h1>خلصت الكروت!</h1><p class="muted">عرفت ${cStats.ok} · محتاج تراجع ${cStats.no}</p><button class="btn" data-act="closeSheet">تمام</button>`, true); render(); return; }
+  openSheet(`<div style="display:flex;justify-content:space-between" class="small"><span>${esc(c.subject || "عام")}</span><span>فاضل ${cq.length}</span></div>
+    <div class="flash" data-act="cardFlip"><div>${esc(c.q)}</div>${cShow ? `<div class="a">${esc(c.a).replace(/\n/g, "<br>")}</div>` : `<div class="small" style="margin-top:16px">دوس عشان تشوف الإجابة 👆</div>`}</div>
+    ${cShow ? `<div style="display:flex;gap:10px"><button class="btn danger" style="margin:0" data-act="cardAns" data-v="0">❌ معرفتهاش</button><button class="btn ok" style="margin:0" data-act="cardAns" data-v="1">✅ عرفتها</button></div>`
+      : `<button class="btn" data-act="cardFlip">👁 اقلب الكارت</button>`}
+    <button class="btn ghost" data-act="closeSheet">خروج</button>`);
+}
+// ---------- صورة التقرير الأسبوعي ----------
+function reportImage() {
+  const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const x = cv.getContext("2d"), cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+  const F = '-apple-system,"SF Arabic","Segoe UI",Tahoma,sans-serif';
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, v("--bg")); g.addColorStop(1, v("--card2")); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.direction = "rtl"; x.textAlign = "right";
+  const txt = (s, X, Y, size, col, w = "800", al = "right") => { x.font = `${w} ${size}px ${F}`; x.fillStyle = col; x.textAlign = al; x.fillText(s, X, Y); };
+  const rr = (X, Y, w, h, r, col) => { r = Math.min(r, h / 2, w / 2); x.fillStyle = col; x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.fill(); };
+  const wk = d.sessions.filter(s => Date.now() - s.start < 7 * DAY), L = levelInfo(), f = avgFocus(wk);
+  const by = {}; wk.forEach(s => { const k = s.subject || "بدون اسم"; by[k] = (by[k] || 0) + s.mins; }); const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
+  txt("أسبوعي في المذاكرة 📚", W - 80, 140, 62, v("--text"));
+  const d0 = new Date(Date.now() - 6 * DAY), d1 = new Date();
+  txt(d0.toLocaleDateString("ar-EG", { day: "numeric", month: "long" }) + " – " + d1.toLocaleDateString("ar-EG", { day: "numeric", month: "long" }), W - 80, 200, 32, v("--muted"), "500");
+  rr(80, 250, W - 160, 230, 40, v("--card"));
+  txt(fmtMins(rangeMins(0, 7)), W / 2, 380, 110, v("--purple"), "900", "center");
+  txt("إجمالي المذاكرة", W / 2, 440, 34, v("--muted"), "500", "center");
+  // الأعمدة
+  rr(80, 510, W - 160, 380, 40, v("--card"));
+  const days = []; for (let i = 6; i >= 0; i--) { const t = Date.now() - i * DAY; days.push({ n: new Date(t).toLocaleDateString("ar-EG", { weekday: "short" }), m: minsOn(dayKey(t)) }); }
+  const mx = Math.max(d.goal, ...days.map(q => q.m)), bw = 80, gap = (W - 160 - 80 - bw * 7) / 6;
+  days.forEach((q, i) => { const bx = W - 120 - bw - i * (bw + gap) - 0, bh = Math.max(8, q.m / mx * 240);
+    // RTL: أول يوم على اليمين
+    rr(bx, 820 - bh, bw, bh, 16, q.m >= d.goal ? v("--green") : v("--deep"));
+    txt(q.n, bx + bw / 2, 862, 26, v("--muted"), "600", "center");
+    if (q.m) txt((Math.round(q.m / 6) / 10) + "س", bx + bw / 2, 806 - bh, 24, v("--text"), "700", "center"); });
+  // كروت صغيرة
+  const boxes = [["🔥 " + streak(), "أيام ورا بعض"], [f == null ? "—" : f + "%", "التركيز"], [L.icon + " " + L.name, "المستوى"]];
+  const cw = (W - 160 - 40) / 3;
+  boxes.forEach((b, i) => { const bx = W - 80 - cw - i * (cw + 20); rr(bx, 920, cw, 170, 32, v("--card")); txt(b[0], bx + cw / 2, 1000, b[0].length > 9 ? 38 : 50, v("--purple"), "900", "center"); txt(b[1], bx + cw / 2, 1052, 28, v("--muted"), "500", "center"); });
+  if (top) { rr(80, 1110, W - 160, 110, 32, v("--card")); txt("📘 أكتر مادة: " + top[0] + " · " + fmtMins(top[1]), W - 120, 1180, 36, v("--text"), "700"); }
+  txt("ذاكِر ⏱", W / 2, 1290, 34, v("--muted"), "700", "center");
+  return cv;
+}
+async function showReport() {
+  const cv = reportImage(), url = cv.toDataURL("image/png");
+  openSheet(`<h1>📸 تقرير الأسبوع</h1><p class="small">اضغط مطوّل على الصورة واختار «حفظ» أو «مشاركة».</p><img id="repImg" src="${url}" alt="تقرير الأسبوع">
+    ${navigator.share ? `<button class="btn" data-act="shareReport">📤 شارك الصورة</button>` : ""}<button class="btn ghost" data-act="closeSheet">قفل</button>`);
+}
+async function shareReport() {
+  try { const blob = await new Promise(r => reportImage().toBlob(r, "image/png")); const file = new File([blob], "zaker-week.png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: "أسبوعي في المذاكرة" }); else toast("اضغط مطوّل على الصورة واحفظها"); }
+  catch (e) { if (e && e.name !== "AbortError") toast("اضغط مطوّل على الصورة واحفظها"); }
+}
+
+// ---------- إضافة مذاكرة بإيدك ----------
+let man = { mins: 60, day: 0 };
+function manualSheet() {
+  man = { mins: 60, day: 0 };
+  openSheet(`<h1>➕ ذاكرت من غير التطبيق؟</h1><p class="muted">ضيفها هنا عشان تتحسب في هدفك وإحصائياتك.</p>
+    <h2>⏱ ذاكرت قد إيه؟</h2>${chips([30, 60, 90, 120, 180], 60, "manMins", fmtMins)}
+    <input class="input" id="manCustom" inputmode="numeric" placeholder="أو اكتب بالدقايق (5–600)">
+    <h2>📅 إمتى؟</h2>${chips([0, 1, 2], 0, "manDay", v => ["النهارده", "امبارح", "أول امبارح"][v])}
+    <h2>📘 المادة</h2><input class="input" id="manSubj" placeholder="اسم المادة (اختياري)" value="${esc(d.subjects[0] || "")}">${chips(d.subjects.slice(0, 6), d.subjects[0] || "", "manPickSubj")}
+    <button class="btn" data-act="manSave">✓ ضيف</button><button class="btn ghost" data-act="closeSheet">إلغاء</button>`);
+}
+function manSave() {
+  let mins = man.mins; const cm = $("manCustom").value.trim();
+  if (cm) { const n = parseInt(toEn(cm)); if (!(n >= 5 && n <= 600)) return toast("اكتب رقم من 5 لـ 600"); mins = n; }
+  const subject = $("manSubj").value.trim();
+  let start;
+  if (man.day === 0) { start = Date.now() - mins * 60000; if (start < startOfDay(Date.now())) start = startOfDay(Date.now()) + 60000; }
+  else start = startOfDay(Date.now() - man.day * DAY) + 18 * 3600000;
+  d.sessions.push({ start, mins, subject, tasks: [], awayN: 0, awayMs: 0, manual: true });
+  d.sessions.sort((a, b) => a.start - b.start);
+  if (subject) d.subjects = [subject, ...d.subjects.filter(x => x !== subject)].slice(0, 12);
+  save(); closeSheet(); render(); toast("✓ اتضاف " + fmtMins(mins)); afterProgress();
+}
+// ---------- تعديل امتحان ----------
+let edUnit = "شابتر";
+function editExamSheet(e) {
+  edUnit = e.unit || "شابتر";
+  const dt = new Date(e.date), iso = dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
+  openSheet(`<h1>✏️ تعديل الامتحان</h1>
+    <input class="input" id="edSubj" value="${esc(e.subject)}" placeholder="اسم المادة">
+    <input class="input" id="edDate" type="date" value="${iso}">
+    <input class="input" id="edTotal" inputmode="numeric" value="${e.total || ""}" placeholder="عدد الشباتر (سيبه فاضي لو مش عايز خطة)">
+    ${chips(["شابتر", "محاضرة", "صفحة", "درس"], edUnit, "edUnit")}
+    ${e.total ? `<p class="small">خلّصت ${e.done || 0} لحد دلوقتي، وده هيفضل محفوظ.</p>` : ""}
+    <button class="btn" data-act="editExamSave" data-v="${e.id}">✓ احفظ</button><button class="btn ghost" data-act="closeSheet">إلغاء</button>`);
+}
+function editExamSave(e) {
+  const subj = $("edSubj").value.trim(), dt = $("edDate").value, tot = parseInt(toEn($("edTotal").value.trim()));
+  if (!subj) return toast("اكتب اسم المادة"); if (!dt) return toast("اختار التاريخ");
+  const [y, m, dd] = dt.split("-").map(Number);
+  e.subject = subj; e.date = new Date(y, m - 1, dd).getTime();
+  if (tot > 0) { e.total = Math.min(tot, 500); e.unit = edUnit; e.done = Math.min(e.done || 0, e.total); e.log = e.log || {}; }
+  else { delete e.total; delete e.unit; delete e.done; delete e.log; }
+  if (!d.subjects.includes(subj)) d.subjects.unshift(subj);
+  save(); closeSheet(); render(); toast("✓ اتعدّل");
+}
+// ---------- شاشة الترحيب ----------
+let obStep = 0, obDir = 1, obTimer = null;
+const OB_N = 6;
+function obArt(i) {
+  if (i === 0) return `<div class="art">
+    ${["📚", "✏️", "⏱", "🧠", "🎯", "☕️"].map((e, k) => `<span class="flt" style="left:${[0, 82, 8, 88, 40, 60][k]}%;top:${[10, 18, 70, 66, 0, 88][k]}%;animation-delay:${k * .9}s">${e}</span>`).join("")}
+    <svg viewBox="0 0 250 250" width="230" height="230" style="filter:drop-shadow(0 18px 40px #0007)">
+      <defs><linearGradient id="obg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4c1d95"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>
+      <rect x="15" y="15" width="220" height="220" rx="52" fill="url(#obg)"/>
+      <circle cx="125" cy="125" r="70" fill="none" stroke="#ffffff30" stroke-width="16"/>
+      <circle class="lg-ring" cx="125" cy="125" r="70" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" transform="rotate(-90 125 125)" pathLength="1037"/>
+      <circle class="lg-dot" cx="57" cy="108" r="14" fill="#fde68a"/>
+      <text class="lg-letter" x="125" y="150" text-anchor="middle" font-size="84" font-weight="900" fill="#fff">ذ</text>
+    </svg></div>`;
+  if (i === 1) return `<div class="art"><div class="mini"><svg width="220" height="220"><circle cx="110" cy="110" r="98" fill="none" stroke="#ffffff22" stroke-width="12"/>
+      <circle id="obMini" cx="110" cy="110" r="98" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-dasharray="615.8" stroke-dashoffset="0"/></svg>
+      <div><b id="obClock">25:00</b><div style="color:#d8ccff;font-size:13px" id="obLbl">📖 بتذاكر</div></div></div>
+    <span class="tag" style="top:6px;left:-6px">🔔 صوت هادي</span><span class="tag" style="bottom:10px;right:-10px;animation-delay:1.2s">☕️ 5 د راحة</span></div>`;
+  if (i === 2) return `<div class="art" style="flex-direction:column"><div class="plan"><b style="font-size:14px">🗓 خطة لحد الامتحان</b>
+      ${[["OS", "80%", "4 من 5"], ["AI", "55%", "3 من 6"], ["Math", "30%", "2 من 7"]].map(([n, w, t], k) => `<div class="r"><span>${n}</span><span style="color:#d8ccff">${t}</span></div><div class="b"><i style="--w:${w};animation-delay:${.3 + k * .25}s"></i></div>`).join("")}</div>
+    <div class="fc"><div><span class="f">يعني إيه Deadlock؟</span><span class="k">✅ عرفتها!</span></div></div></div>`;
+  if (i === 3) return `<div class="art" style="flex-direction:column;gap:4px"><div class="lvl">🚀</div>
+    <div class="eq">${[0, .2, .4, .1, .3, .5, .15].map(dl => `<i style="animation-delay:${dl}s"></i>`).join("")}</div>
+    <div class="pill" style="animation-delay:.2s">🌧 مطر · 🌊 بحر · 🌀 مروحة</div><div class="pill" style="animation-delay:.4s">📵 تركيزك النهارده 96%</div></div>`;
+  if (i === 4) { const c = 2 * Math.PI * 88; return `<div class="art"><div class="mini" style="width:200px;height:200px"><svg width="200" height="200"><circle cx="100" cy="100" r="88" fill="none" stroke="#ffffff22" stroke-width="14"/>
+      <circle id="obRing" cx="100" cy="100" r="88" fill="none" stroke="#4ade80" stroke-width="14" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - d.goal / 360)}"/></svg>
+      <div><b id="obGoalT" style="font-size:38px">${fmtMins(d.goal)}</b><div style="color:#d8ccff;font-size:13px">كل يوم</div></div></div></div>`; }
+  return `<div class="art"><div style="font-size:110px;animation:rise 2.4s ease-in-out infinite">🕌</div></div>`;
+}
+const OB_TXT = [
+  ["أهلاً بيك في ذاكِر", "رفيقك في المذاكرة لحد ما تنجح. خلّيني أوريك بيعمل إيه في 30 ثانية 👀"],
+  ["ركّز 25 دقيقة… وارتاح 5", "تايمر بيعدّ معاك، وصوت هادي يفكّرك لما الوقت يخلص. ومع الوقت بتذاكر أكتر من غير ما تتعب."],
+  ["خطة لحد الامتحان، ومراجعة قبل ما تنسى", "اكتب عدد الشباتر، وأنا أقسّمهم على الأيام. واعمل كروت تراجع بيها، اللي تعرفه يبعد واللي ماتعرفوش يرجعلك."],
+  ["تركيز وأصوات ومستويات", "أصوات مطر وبحر وانت بتذاكر، عدّاد بيقولك ركّزت قد إيه، ومستوى بيعلى كل ما تذاكر 🔥"],
+  ["عايز تذاكر قد إيه في اليوم؟", "اختار هدف واقعي، وتقدر تغيّره بعدين من الإعدادات."],
+  ["إنت في أنهي مدينة؟", "عشان أنبّهك لو الصلاة جاية في نص الجلسة، وأقولك وقت الأذان."],
+];
+function onboarding() {
+  const ob = $("ob"); ob.classList.add("show"); clearInterval(obTimer);
+  const last = obStep === OB_N - 1;
+  const extra = obStep === 4 ? `<div class="gchips">${[60, 120, 180, 240, 300, 360].map(v => `<button class="${d.goal === v ? "on" : ""}" data-act="obGoal" data-v="${v}">${fmtMins(v)}</button>`).join("")}</div>`
+    : last ? `<div class="gchips" style="max-height:170px;overflow-y:auto">${Object.entries(CITIES).map(([k, c]) => `<button class="${d.set.prayer && d.set.city === k ? "on" : ""}" data-act="obCity" data-v="${k}">${c[0]}</button>`).join("")}<button class="${!d.set.prayer ? "on" : ""}" data-act="obCity" data-v="off">مش محتاج</button></div>` : "";
+  ob.innerHTML = `<div class="top"><span style="font-weight:800;opacity:.85">ذاكِر</span>${obStep < 4 ? `<button class="skip" data-act="obSkip">تخطّي</button>` : obStep > 0 ? `<button class="skip" data-act="obBack">رجوع</button>` : ""}</div>
+    <div class="stage"><div class="slide ${obDir > 0 ? "in" : "back"}">${obArt(obStep)}<h1>${OB_TXT[obStep][0]}</h1><p class="sub">${OB_TXT[obStep][1]}</p>${extra}</div></div>
+    <div class="bottom"><div class="dots">${Array.from({ length: OB_N }, (_, i) => `<i class="${i === obStep ? "on" : ""}"></i>`).join("")}</div>
+    <button class="go" data-act="${last ? "obDone" : "obNext"}">${obStep === 0 ? "يلا نبدأ ←" : last ? "يلا نذاكر 🚀" : "التالي ←"}</button></div>`;
+  if (obStep === 1) { // تايمر بيعد بسرعة للعرض
+    let t = 25 * 60; const c = 615.8;
+    obTimer = setInterval(() => { t -= 23; if (t <= 0) t = 25 * 60; const m = Math.floor(t / 60), sx = t % 60;
+      const el = $("obClock"), r = $("obMini"); if (!el) return clearInterval(obTimer);
+      el.textContent = String(m).padStart(2, "0") + ":" + String(sx).padStart(2, "0"); r.setAttribute("stroke-dashoffset", c * (1 - t / 1500)); }, 60);
+  }
+}
+function obGo(n) { obDir = n > obStep ? 1 : -1; obStep = Math.max(0, Math.min(OB_N - 1, n)); onboarding(); }
+function confetti() {
+  const ob = $("ob"), cols = ["#fde68a", "#4ade80", "#f472b6", "#60a5fa", "#fff", "#a78bfa"];
+  for (let i = 0; i < 70; i++) { const c = document.createElement("i"); c.className = "cf";
+    c.style.cssText = `left:${Math.random() * 100}%;background:${cols[i % cols.length]};animation-delay:${Math.random() * .5}s;animation-duration:${1.6 + Math.random() * 1.4}s;transform:rotate(${Math.random() * 360}deg)`;
+    ob.appendChild(c); }
+}
+function obFinish() { clearInterval(obTimer); d.onboarded = true; save(); confetti(); setTimeout(() => { $("ob").classList.remove("show"); $("ob").innerHTML = ""; obStep = 0; render(); toast("🎉 يلا بينا! دوس «ابدأ مذاكرة» وابدأ أول جلسة"); }, 1700); }
+(() => { let x0 = null; const ob = $("ob");
+  ob.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
+  ob.addEventListener("touchend", e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (e.target.closest(".gchips")) return;
+    if (dx > 60 && obStep < OB_N - 1) obGo(obStep + 1); else if (dx < -60 && obStep > 0) obGo(obStep - 1); }); })();
+
+// ---------- الأحداث ----------
+let ambTestT = null;
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-act]"); if (!el) return;
+  const act = el.dataset.act, v = el.dataset.v;
+  unlockAudio();
+  const exam = () => d.exams.find(x => x.id === v);
+  switch (act) {
+    case "tab": tab = v; render(); $("main").scrollTop = 0; break;
+    case "startSheet": startSheet(); break;
+    case "pickMins": st.mins = +v; $("customMins").value = ""; el.parentNode.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === el)); prayWarn(); break;
+    case "fitPrayer": $("customMins").value = v; el.closest(".card").remove(); toast("الجلسة بقت " + v + " دقيقة 🤍"); break;
+    case "pickSubj": $("subj").value = v; el.parentNode.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === el)); break;
+    case "begin": begin(); break;
+    case "closeSheet": closeSheet(); render(); break;
+    case "stopAsk": stopAsk(); break;
+    case "stop": stop(v === "count"); break;
+    case "newFromBreak": d.cur = null; save(); render(); startSheet(); break;
+    case "toggleTask": { const s = d.sessions.find(x => x.start === revStart); if (s) { s.tasks[+v].done = !s.tasks[+v].done; save(); el.innerHTML = (s.tasks[+v].done ? "✅ " : "⬜️ ") + esc(s.tasks[+v].t); const dn = s.tasks.filter(t => t.done).map(t => t.t); if (dn.length && $("revT")) $("revT").value = dn.join("، "); afterProgress(); } break; }
+    case "revFromSession": { const t = $("revT").value.trim(); if (t) { addReview(t); toast("اتضاف للمراجعات ✓ هفكّرك بكرة"); } closeSheet(); render(); break; }
+    case "amb": d.set.amb = v; save(); startAmb(); el.parentNode.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === el)); break;
+    case "ambPick": d.set.amb = v; save(); el.parentNode.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === el)); if (phase() === "study") startAmb(); else if (tab === "settings" && !sheetOpen()) ambTest(); break;
+    case "ambTest": if (amb && phase() !== "study") { stopAmb(); clearTimeout(ambTestT); render(); } else ambTest(); break;
+    // الامتحانات
+    case "exUnit": exUnit = v; el.parentNode.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === el)); break;
+    case "addExam": {
+      const s = $("exSubj").value.trim(), dt = $("exDate").value, tot = parseInt(toEn($("exTotal").value.trim()));
+      if (!s) return toast("اكتب اسم المادة"); if (!dt) return toast("اختار التاريخ");
+      const [y, m, dd] = dt.split("-").map(Number);
+      d.exams.push({ id: uid(), subject: s, date: new Date(y, m - 1, dd).getTime(), ...(tot > 0 ? { total: Math.min(tot, 500), unit: exUnit, done: 0, log: {} } : {}) });
+      if (!d.subjects.includes(s)) d.subjects.unshift(s);
+      save(); render(); toast(tot > 0 ? "اتضاف ✓ والخطة جاهزة" : "اتضاف ✓"); break;
+    }
+    case "delExam": { const e2 = exam(); if (e2) openSheet(`<h1>تمسح امتحان ${esc(e2.subject)}؟</h1><button class="btn danger" data-act="delExamOk" data-v="${v}">🗑 امسح</button><button class="btn ghost" data-act="closeSheet">لأ</button>`, true); break; }
+    case "delExamOk": d.exams = d.exams.filter(x => x.id !== v); save(); closeSheet(); render(); break;
+    case "planSet": { const e2 = exam(); if (e2) openSheet(`<h1>🗓 خطة ${esc(e2.subject)}</h1><p class="muted">كام ${"شابتر أو محاضرة"} في المنهج؟</p>
+      <input class="input" id="planTot" inputmode="numeric" placeholder="مثلاً 8">${chips(["شابتر", "محاضرة", "صفحة", "درس"], exUnit, "exUnit")}
+      <button class="btn" data-act="planSave" data-v="${v}">✓ اعمل الخطة</button><button class="btn ghost" data-act="closeSheet">إلغاء</button>`); break; }
+    case "planSave": { const e2 = exam(), tot = parseInt(toEn($("planTot").value.trim())); if (!(tot > 0)) return toast("اكتب رقم"); Object.assign(e2, { total: Math.min(tot, 500), unit: exUnit, done: 0, log: {} }); save(); closeSheet(); render(); break; }
+    case "planInc": case "planDec": { const e2 = exam(); if (!e2) break; const k = dayKey(Date.now()); e2.log = e2.log || {};
+      if (act === "planInc" && e2.done < e2.total) { e2.done++; e2.log[k] = (e2.log[k] || 0) + 1; const p = planToday(e2); toast(p.todayDone === p.target ? "🎉 خلّصت حصة النهارده!" : "✓ " + e2.done + " من " + e2.total); }
+      if (act === "planDec" && e2.done > 0) { e2.done--; if (e2.log[k] > 0) e2.log[k]--; }
+      save(); render(); afterProgress(); break; }
+    // المراجعات
+    case "revSeg": revSeg = v; render(); break;
+    case "revAdd": { const t = $("revTopic").value.trim(); if (t) { addReview(t); render(); } break; }
+    case "revDone": case "revLater": case "revDel": {
+      const r = d.reviews.find(x => x.id === v); if (!r) break;
+      if (act === "revDone") { r.stage++; d.revDone = (d.revDone || 0) + 1; if (r.stage >= STEPS.length) { d.reviews = d.reviews.filter(x => x !== r); toast("🎉 خلصت مراجعات «" + r.topic + "» — بقى ثابت"); } else r.next = startOfDay(Date.now()) + STEPS[r.stage] * DAY; }
+      if (act === "revLater") r.next = startOfDay(Date.now()) + DAY;
+      if (act === "revDel") d.reviews = d.reviews.filter(x => x !== r);
+      save(); render(); if (act === "revDone") afterProgress(); break;
+    }
+    case "cardAdd": { const q = $("cQ").value.trim(), a = $("cA").value.trim(), s = $("cS").value.trim();
+      if (!q || !a) return toast("اكتب السؤال والإجابة");
+      d.cards.push({ id: uid(), q, a, subject: s, box: 0, next: startOfDay(Date.now()) }); save(); render(); toast("اتضاف ✓"); setTimeout(() => $("cQ") && $("cQ").focus(), 50); break; }
+    case "cardDel": d.cards = d.cards.filter(c => c.id !== v); save(); render(); break;
+    case "cardsStart": cq = dueCards().sort(() => Math.random() - .5); cShow = false; cStats = { ok: 0, no: 0 }; cardsSheet(); break;
+    case "cardFlip": if (!cShow) { cShow = true; cardsSheet(); } break;
+    case "cardAns": { const c = cq.shift(); if (!c) break; const ok = v === "1";
+      if (ok) { c.box = Math.min(c.box + 1, CARD_INT.length - 1); c.next = startOfDay(Date.now()) + CARD_INT[c.box] * DAY; cStats.ok++; }
+      else { c.box = 0; c.next = startOfDay(Date.now()); cStats.no++; cq.push(c); }
+      d.cardsDone = (d.cardsDone || 0) + 1; save(); cShow = false; cardsSheet(); if (!cq.length) afterProgress(); break; }
+    // الإحصائيات
+    case "report": showReport(); break;
+    case "manualSheet": manualSheet(); break;
+    case "manMins": man.mins = +v; $("manCustom").value = ""; el.parentNode.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === el)); break;
+    case "manDay": man.day = +v; el.parentNode.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === el)); break;
+    case "manPickSubj": $("manSubj").value = v; el.parentNode.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === el)); break;
+    case "manSave": manSave(); break;
+    case "editExam": { const e2 = exam(); if (e2) editExamSheet(e2); break; }
+    case "edUnit": edUnit = v; el.parentNode.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === el)); break;
+    case "editExamSave": { const e2 = exam(); if (e2) editExamSave(e2); break; }
+    case "obNext": obGo(obStep + 1); break;
+    case "obBack": obGo(obStep - 1); break;
+    case "obSkip": obGo(4); break;
+    case "obReplay": obStep = 0; obDir = 1; onboarding(); break;
+    case "obGoal": { d.goal = +v; save(); el.parentNode.querySelectorAll("button").forEach(c => c.classList.toggle("on", c === el)); const r = $("obRing"); if (r) { const c = 2 * Math.PI * 88; r.setAttribute("stroke-dashoffset", c * (1 - d.goal / 360)); $("obGoalT").textContent = fmtMins(d.goal); } break; }
+    case "obCity": if (v === "off") d.set.prayer = false; else { d.set.prayer = true; d.set.city = v; } save(); el.parentNode.querySelectorAll("button").forEach(c => c.classList.toggle("on", c === el)); break;
+    case "obDone": obFinish(); break;
+    case "shareReport": shareReport(); break;
+    // الإعدادات
+    case "theme": d.set.theme = v; save(); applyTheme(); render(); break;
+    case "city": d.set.city = v; save(); render(); break;
+    case "pOff": { const [k, n] = v.split("|"); d.set.pOff = d.set.pOff || {}; d.set.pOff[k] = Math.max(-60, Math.min(60, (d.set.pOff[k] || 0) + +n)); save(); render(); break; }
+    case "pOffReset": d.set.pOff = { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 }; save(); render(); toast("✓ رجعت المواعيد الأصلية"); break;
+    case "gps":
+      if (!navigator.geolocation) { toast("موبايلك مش بيدّي الموقع، اختار مدينتك"); break; }
+      toast("بجيب موقعك…");
+      navigator.geolocation.getCurrentPosition(p => { d.set.lat = +p.coords.latitude.toFixed(4); d.set.lng = +p.coords.longitude.toFixed(4); d.set.city = "gps"; save(); render(); toast("✓ اتظبطت على موقعك"); },
+        () => toast("ماقدرتش أجيب الموقع، اختار مدينتك من اللستة"), { timeout: 10000 });
+      break;
+    case "testSound": unlockAudio(); setTimeout(() => chime(SOUNDS[d.set.tone].every / 1000 + 1), 50); break;
+    case "pickTone": d.set.tone = v; save(); el.parentNode.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === el)); stopAlarm(); setTimeout(() => playOnce(v), 30); break;
+    case "setGoal": d.goal = +v; save(); render(); break;
+    case "resetAsk": openSheet(`<h1>🗑 إعادة تعيين</h1><p class="muted">الامتحانات والمواد والكروت مش هيتمسحوا.</p>
+      <button class="btn ghost" data-act="reset" data-v="last">امسح آخر جلسة</button>
+      <button class="btn ghost" data-act="reset" data-v="today">امسح مذاكرة النهارده</button>
+      <button class="btn danger" data-act="reset" data-v="all">امسح كل الإحصائيات والإنجازات</button>
+      <button class="btn ghost" data-act="closeSheet">إلغاء</button>`, true); break;
+    case "reset":
+      if (v === "last") d.sessions.pop();
+      if (v === "today") d.sessions = d.sessions.filter(x => dayKey(x.start) !== dayKey(Date.now()));
+      if (v === "all") { d.sessions = []; d.badges = []; d.cur = null; d.revDone = 0; d.cardsDone = 0; d.lvl = 0; stopAmb(true); }
+      d.lvl = levelInfo().i; save(); closeSheet(); render(); toast("اتمسح ✓"); break;
+    default:
+      if (act.startsWith("set:")) { d.set[act.slice(4)] = +v; save(); render(); }
+      if (act.startsWith("setB:")) { d.set[act.slice(5)] = v === "true"; save(); render(); }
+  }
+});
+function ambTest() { clearTimeout(ambTestT); const real = phase; startAmbForce(); ambTestT = setTimeout(() => { if (phase() !== "study") { stopAmb(); if (tab === "settings") render(); } }, 10000); if (tab === "settings") render(); }
+function startAmbForce() { if (d.set.amb === "off") return toast("اختار صوت الأول"); const cur = d.cur; if (phase() !== "study") { d.cur = { end: Date.now() + 1e9, start: Date.now() }; try { startAmb(); } finally { d.cur = cur; } } else startAmb(); }
+document.addEventListener("input", e => {
+  if (e.target.id === "vol") { d.set.vol = +e.target.value; $("volLbl").textContent = d.set.vol + "%"; save(); }
+  if (e.target.id === "ambVol") { d.set.ambVol = +e.target.value; $("ambLbl").textContent = d.set.ambVol + "%"; save(); setAmbVol(); }
+  if (e.target.id === "customMins") prayWarn();
+});
+let volT = null;
+document.addEventListener("change", e => { if (e.target.id === "vol") { unlockAudio(); clearTimeout(volT); volT = setTimeout(() => playOnce(d.set.tone), 50); } });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "revTopic") { const t = e.target.value.trim(); if (t) { addReview(t); render(); } } });
+function addReview(topic) { d.reviews.push({ id: uid(), topic, stage: 0, next: startOfDay(Date.now()) + DAY }); save(); }
+// بيانات النسخ القديمة: امتحانات من غير id
+function migrate() { d.exams.forEach(e => { if (!e.id) e.id = uid(); }); d.cards = d.cards || []; if (d.lvl == null) d.lvl = levelInfo().i; }
+
+// ---------- البداية ----------
+migrate(); if (!localStorage.getItem(KEY + "_lvl")) { d.lvl = levelInfo().i; try { localStorage.setItem(KEY + "_lvl", "1"); } catch (e) {} } save();
+applyTheme(); render();
+if (!d.onboarded) { if (d.sessions.length || d.exams.length) { d.onboarded = true; save(); } else setTimeout(onboarding, 400); }
+setInterval(tick, 500);
+if (phase() === "study") { eyeNext = d.cur.start + Math.ceil((Date.now() - d.cur.start) / 1200000) * 1200000; }
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+window.__z = { get d() { return d; }, set d(x) { d = x; }, save, levelInfo, prayerTimes, nextPrayer, get amb() { return amb; }, get alarmT() { return alarmT; } };
+}
+</script>
+</body>
+</html>
