@@ -441,6 +441,64 @@ function applyTheme() {
   setTimeout(() => { $("themeMeta").content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(); }, 0);
 }
 
+// ---------- إشعارات حقيقية والتطبيق مقفول (Web Push) ----------
+const PUSH_URL = "https://zaker-push.mohamedessam111222111.workers.dev";   // لينك سيرفر الإشعارات (Cloudflare Worker)
+const pushOK = () => !!PUSH_URL && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const unb64u = str => { str = str.replace(/-/g, "+").replace(/_/g, "/"); while (str.length % 4) str += "="; const r = atob(str), b = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) b[i] = r.charCodeAt(i); return b; };
+async function pushSub(create) {
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub && create) { const { key } = await (await fetch(PUSH_URL + "/key")).json(); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64u(key) }); }
+  return sub;
+}
+async function enablePush() {
+  if (!pushOK()) return toast("المتصفح ده مش بيدعم الإشعارات");
+  if (IOS && !isStandalone()) { openSheet(`<div style="font-size:56px">📲</div><h1>ثبّت ذاكِر الأول</h1><p class="muted">الآيفون بيسمح بالإشعارات للتطبيقات اللي على الشاشة الرئيسية بس.<br>دوس زرار المشاركة في Safari ← «إضافة إلى الشاشة الرئيسية»، وافتح ذاكِر من الأيقونة، وشغّل الإشعارات من الإعدادات.</p><button class="btn" data-act="closeSheet">تمام</button>`, true); return; }
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") { toast("لازم تسمح بالإشعارات من إعدادات الموبايل"); return; }
+    toast("بجهّز الإشعارات…");
+    const sub = await pushSub(true);
+    d.set.push = true; d.deviceId = d.deviceId || uid(); save(); render();
+    const r = await (await fetch(PUSH_URL + "/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sub }) })).json();
+    toast(r.ok ? "✅ الإشعارات اشتغلت! هيوصلك إشعار تجربة دلوقتي" : "⚠️ حصلت مشكلة في السيرفر، جرّب تاني");
+  } catch (e) { toast("⚠️ ماقدرتش أشغّل الإشعارات، جرّب تاني"); }
+}
+async function disablePush() {
+  d.set.push = false; save(); render();
+  try { const sub = await pushSub(false); if (sub) await sub.unsubscribe(); } catch (e) {}
+}
+async function schedulePush(items) {   // [[kind, at, title, body]]
+  if (!d.set.push || !pushOK()) return;
+  try { const sub = await pushSub(false); if (!sub) return;
+    for (const [k, at, title, body] of items) fetch(PUSH_URL + "/schedule", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: d.deviceId + ":" + k, at, sub: sub.toJSON(), title, body, tag: "zaker-" + k }) }).catch(() => {});
+  } catch (e) {}
+}
+function cancelPush(kinds) {
+  if (!d.set.push || !PUSH_URL || !d.deviceId) return;
+  try { fetch(PUSH_URL + "/cancel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: kinds.map(k => d.deviceId + ":" + k) }), keepalive: true }).catch(() => {}); } catch (e) {}
+}
+
+// ---------- تايمر الآيفون (عن طريق الاختصارات) ----------
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const SC_NAME = "ذاكر تايمر";
+function runIosTimer(mins) {
+  try { location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent(SC_NAME) + "&input=text&text=" + mins; } catch (e) {}
+}
+function iosTimerGuide() {
+  const step = (n, t, x) => `<div class="card" style="display:flex;gap:12px;margin-top:10px;text-align:right"><b class="pur" style="font-size:22px;min-width:22px">${n}</b><div><b>${t}</b><div class="small" style="margin-top:4px;line-height:1.7">${x}</div></div></div>`;
+  openSheet(`<h1>⏰ تايمر الآيفون</h1>
+    <p class="muted">بتعمل الاختصار ده مرة واحدة بس. وبعدها كل ما تبدأ جلسة، ذاكِر هيشغّل تايمر الآيفون الأصلي، وده بيرن حتى والموبايل مقفول.</p>
+    ${step(1, "افتح تطبيق الاختصارات (Shortcuts)", "ودوس <b>+</b> فوق عشان تعمل اختصار جديد.")}
+    ${step(2, "ضيف أكشن «Get Numbers from Input»", "دوّر في البحث على <b>Get Numbers</b> (بالعربي: <b>الحصول على أرقام</b>) ودوس عليه.")}
+    ${step(3, "ضيف أكشن «Start Timer»", "دوّر على <b>Start Timer</b> (بالعربي: <b>بدء المؤقت</b>). دوس على الرقم اللي فيه واختار <b>Numbers</b>، وخلّي الوحدة <b>minutes / دقائق</b>.")}
+    ${step(4, "سمّي الاختصار بالظبط:", `<b style="font-size:18px;color:var(--text)">${SC_NAME}</b><br>من فوق دوس على اسم الاختصار ← Rename، واكتبه زي ما هو.`)}
+    ${step(5, "ارجع هنا ودوس «جرّب»", "هيشغّل تايمر دقيقة واحدة. أول مرة الآيفون هيسألك «السماح بفتح الاختصارات؟» دوس سماح.")}
+    <button class="btn" data-act="iosTest">▶️ جرّب (تايمر دقيقة)</button>
+    <p class="tiny" style="margin-top:10px">بعد ما التايمر يبدأ، ارجع لذاكِر من السهم الصغير فوق على الشمال. ولو وقّفت الجلسة بدري، وقّف تايمر الآيفون من تطبيق الساعة.</p>
+    <button class="btn ghost" data-act="closeSheet">تمام</button>`);
+}
+
 // ---------- الشاشات ----------
 const TIPS = ["ركّز في صفحة واحدة بس", "اكتب أهم 3 نقط بإيدك", "لو سرحت، ارجع للسطر اللي وقفت عنده", "مية جنبك؟ 💧", "افهم الأول، الحفظ بعدين", "الموبايل مقلوب على وشّه؟ 📵"];
 function levelCard() {
@@ -627,6 +685,13 @@ function viewSettings() {
         <button class="sbtn" style="padding:6px 12px" data-act="pOff" data-v="${k}|-1" aria-label="قدّم دقيقة">−</button></span></div>`; }).join("")}</div>
     <p class="tiny">حسب الهيئة المصرية العامة للمساحة. لو وقت صلاة مختلف عن الجامع اللي جنبك، ظبطه بـ + و −.</p>
     ${Object.values(d.set.pOff || {}).some(x => x) ? `<button class="sbtn" data-act="pOffReset">↩️ رجّع المواعيد الأصلية</button>` : ""}` : ""}
+    ${pushOK() ? `<h2>🔔 إشعار والتطبيق مقفول</h2>
+    <p class="small" style="margin:0 0 4px">هيوصلك إشعار لما الجلسة أو الراحة تخلص، حتى لو قفلت ذاكِر أو الشاشة.</p>
+    ${chips(["true", "false"], String(!!d.set.push), "push", v => v === "true" ? "شغالة" : "مقفولة")}` : ""}
+    ${IOS && !d.set.push ? `<h2>⏰ ينبّهك والموبايل مقفول</h2>
+    <p class="small" style="margin:0 0 4px">بيشغّل تايمر الآيفون الأصلي مع كل جلسة، فبيرن حتى لو قفلت الشاشة أو خرجت من التطبيق.</p>
+    ${chips(["true", "false"], String(!!d.set.iosTimer), "iosTimer", v => v === "true" ? "شغال" : "مقفول")}
+    <button class="sbtn" data-act="iosGuide">📖 إزاي أظبطه (مرة واحدة بس)</button>` : ""}
     <h2>👀 راحة العين كل 20 دقيقة</h2>${chips(["true", "false"], String(d.set.eye), "setB:eye", v => v === "true" ? "شغالة" : "مقفولة")}
     <h2>💡 الشاشة تفضل منورة وانت بتذاكر</h2>${chips(["true", "false"], String(d.set.awake), "setB:awake", v => v === "true" ? "شغال" : "مقفول")}
     <p class="tiny">في الآيفون: لو زرار الصامت (اللي على جنب) مفتوح، الصوت ممكن مايطلعش. ولو الشاشة قفلت، الصوت مش هيشتغل لحد ما تفتحها.</p>
@@ -737,6 +802,8 @@ function begin() {
   if (subject) d.subjects = [subject, ...d.subjects.filter(x => x !== subject)].slice(0, 12);
   save(); closeSheet(); tab = "timer"; eyeNext = now + 20 * 60000;
   keepAwake(true); startAmb();
+  schedulePush([["end", d.cur.end, "⏰ خلصت الـ " + mins + " دقيقة!", "برافو 👏 خد " + breakMin + " دقايق راحة."], ["brk", d.cur.end + breakMin * 60000, "📖 الراحة خلصت", "يلا نرجع نذاكر 💪"]]);
+  if (IOS && d.set.iosTimer && !d.set.push) setTimeout(() => runIosTimer(mins), 250);
   try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (e) {}
   render();
 }
@@ -747,6 +814,7 @@ function stopAsk() {
     <button class="btn ghost" data-act="closeSheet">لأ، كمّل</button>`, true);
 }
 function stop(count) {
+  cancelPush(["end", "brk"]);
   const c = d.cur; if (!c) return closeSheet();
   const done = Math.floor((Date.now() - c.start) / 60000);
   stopAmb();
@@ -957,7 +1025,7 @@ document.addEventListener("click", e => {
     case "closeSheet": closeSheet(); render(); break;
     case "stopAsk": stopAsk(); break;
     case "stop": stop(v === "count"); break;
-    case "newFromBreak": d.cur = null; save(); render(); startSheet(); break;
+    case "newFromBreak": cancelPush(["brk"]); d.cur = null; save(); render(); startSheet(); break;
     case "toggleTask": { const s = d.sessions.find(x => x.start === revStart); if (s) { s.tasks[+v].done = !s.tasks[+v].done; save(); el.innerHTML = (s.tasks[+v].done ? "✅ " : "⬜️ ") + esc(s.tasks[+v].t); const dn = s.tasks.filter(t => t.done).map(t => t.t); if (dn.length && $("revT")) $("revT").value = dn.join("، "); afterProgress(); } break; }
     case "revFromSession": { const t = $("revT").value.trim(); if (t) { addReview(t); toast("اتضاف للمراجعات ✓ هفكّرك بكرة"); } closeSheet(); render(); break; }
     case "amb": d.set.amb = v; save(); startAmb(); el.parentNode.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === el)); break;
@@ -1016,6 +1084,10 @@ document.addEventListener("click", e => {
     case "obNext": obGo(obStep + 1); break;
     case "obBack": obGo(obStep - 1); break;
     case "obSkip": obGo(4); break;
+    case "push": if (v === "true") enablePush(); else disablePush(); break;
+    case "iosTimer": d.set.iosTimer = v === "true"; save(); render(); if (d.set.iosTimer && !d.set.iosSetup) iosTimerGuide(); break;
+    case "iosGuide": iosTimerGuide(); break;
+    case "iosTest": d.set.iosSetup = true; save(); runIosTimer(1); break;
     case "obReplay": obStep = 0; obDir = 1; onboarding(); break;
     case "obGoal": { d.goal = +v; save(); el.parentNode.querySelectorAll("button").forEach(c => c.classList.toggle("on", c === el)); const r = $("obRing"); if (r) { const c = 2 * Math.PI * 88; r.setAttribute("stroke-dashoffset", c * (1 - d.goal / 360)); $("obGoalT").textContent = fmtMins(d.goal); } break; }
     case "obCity": if (v === "off") d.set.prayer = false; else { d.set.prayer = true; d.set.city = v; } save(); el.parentNode.querySelectorAll("button").forEach(c => c.classList.toggle("on", c === el)); break;
