@@ -413,7 +413,7 @@ document.addEventListener("visibilitychange", () => {
       if (dt > 3000) { d.cur.awayN = (d.cur.awayN || 0) + 1; d.cur.awayMs = (d.cur.awayMs || 0) + dt; if (now < d.cur.end) setTimeout(() => toast("📵 رجعت! كنت برا التطبيق " + (dt < 60000 ? Math.round(dt / 1000) + " ثانية" : Math.round(dt / 60000) + " دقيقة")), 300); }
       save();
     }
-    if (phase() === "study") { keepAwake(true); unlockAudio(); if (d.set.amb !== "off") startAmb(); }
+    if (phase() === "study") { keepAwake(true); unlockAudio(); if (d.set.amb !== "off") startAmb(); if (d.set.push && !d.cur.pushOk) schedulePush(pushItems()); }
     tick(true);
   }
 });
@@ -459,7 +459,7 @@ async function enablePush() {
     if (perm !== "granted") { toast("لازم تسمح بالإشعارات من إعدادات الموبايل"); return; }
     toast("بجهّز الإشعارات…");
     const sub = await pushSub(true);
-    d.set.push = true; d.deviceId = d.deviceId || uid(); save(); render();
+    d.set.push = true; d.deviceId = d.deviceId || uid(); d.pushSub = sub.toJSON(); save(); render();
     const r = await (await fetch(PUSH_URL + "/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sub }) })).json();
     toast(r.ok ? "✅ الإشعارات اشتغلت! هيوصلك إشعار تجربة دلوقتي" : "⚠️ حصلت مشكلة في السيرفر، جرّب تاني");
   } catch (e) { toast("⚠️ ماقدرتش أشغّل الإشعارات، جرّب تاني"); }
@@ -468,15 +468,26 @@ async function disablePush() {
   d.set.push = false; save(); render();
   try { const sub = await pushSub(false); if (sub) await sub.unsubscribe(); } catch (e) {}
 }
+// بنبعت الطلب "بسيط" (text/plain) عشان مايحتاجش طلب تمهيدي، فيلحق يوصل حتى لو خرجت من التطبيق بسرعة
 async function schedulePush(items) {   // [[kind, at, title, body]]
-  if (!d.set.push || !pushOK()) return;
-  try { const sub = await pushSub(false); if (!sub) return;
-    for (const [k, at, title, body] of items) fetch(PUSH_URL + "/schedule", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: d.deviceId + ":" + k, at, sub: sub.toJSON(), title, body, tag: "zaker-" + k }) }).catch(() => {});
+  if (!d.set.push || !pushOK() || !d.cur) return;
+  const cur = d.cur;
+  try {
+    let sub = d.pushSub;
+    if (!sub) { const s2 = await pushSub(false); if (!s2) return; sub = d.pushSub = s2.toJSON(); }
+    const r = await fetch(PUSH_URL + "/schedule", { method: "POST", headers: { "Content-Type": "text/plain" }, keepalive: true,
+      body: JSON.stringify({ sub, items: items.map(([k, at, title, body]) => ({ id: d.deviceId + ":" + k, at, title, body, tag: "zaker-" + k })) }) });
+    const j = await r.json();
+    if (j.ok && d.cur === cur) { cur.pushOk = true; save(); const el = $("pushSt"); if (el) el.innerHTML = "🔔 هيوصلك إشعار لما الوقت يخلص"; }
   } catch (e) {}
+}
+function pushItems() {
+  const c = d.cur; if (!c) return [];
+  return [["end", c.end, "⏰ خلصت الـ " + c.mins + " دقيقة!", "برافو 👏 خد " + c.breakMin + " دقايق راحة."], ["brk", c.end + c.breakMin * 60000, "📖 الراحة خلصت", "يلا نرجع نذاكر 💪"]];
 }
 function cancelPush(kinds) {
   if (!d.set.push || !PUSH_URL || !d.deviceId) return;
-  try { fetch(PUSH_URL + "/cancel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: kinds.map(k => d.deviceId + ":" + k) }), keepalive: true }).catch(() => {}); } catch (e) {}
+  try { fetch(PUSH_URL + "/cancel", { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ ids: kinds.map(k => d.deviceId + ":" + k) }), keepalive: true }).catch(() => {}); } catch (e) {}
 }
 
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -526,6 +537,7 @@ function viewTimer(now) {
     <div class="center">${ring(280, left / tot, study ? "--purple" : "--green", fmtClock(left), study ? "فاضل على الراحة" : "☕️ راحة", "rg")}</div>
     <p class="muted" id="tip" style="text-align:center">${study ? TIPS[Math.floor((now - d.cur.start) / 300000) % TIPS.length] : "قوم اتحرك واشرب مية 😄"}</p>
     ${study && d.cur.awayN ? `<p class="small" style="text-align:center">📵 خرجت من التطبيق ${d.cur.awayN} مرة</p>` : ""}
+    ${study && d.set.push ? `<p class="small" id="pushSt" style="text-align:center">${d.cur.pushOk ? "🔔 هيوصلك إشعار لما الوقت يخلص" : "⏳ بظبط الإشعار… استنى ثانية قبل ما تخرج"}</p>` : ""}
     ${study ? `<div class="chips" style="justify-content:center">${Object.entries(AMB).map(([k, n]) => `<button class="chip ${d.set.amb === k ? "on" : ""}" data-act="amb" data-v="${k}">${n}</button>`).join("")}</div>` : ""}
     ${study && d.cur.tasks.length ? `<div class="card" style="margin-top:10px">${d.cur.tasks.map(t => `<div class="task">☐ ${esc(t.t)}</div>`).join("")}</div>` : ""}
     ${study ? `<button class="btn ghost" data-act="stopAsk">⏹  وقّف الجلسة</button>` : `<button class="btn" data-act="newFromBreak">📖  ابدأ جلسة جديدة</button>`}`;
@@ -780,7 +792,7 @@ function begin() {
   if (subject) d.subjects = [subject, ...d.subjects.filter(x => x !== subject)].slice(0, 12);
   save(); closeSheet(); tab = "timer"; eyeNext = now + 20 * 60000;
   keepAwake(true); startAmb();
-  schedulePush([["end", d.cur.end, "⏰ خلصت الـ " + mins + " دقيقة!", "برافو 👏 خد " + breakMin + " دقايق راحة."], ["brk", d.cur.end + breakMin * 60000, "📖 الراحة خلصت", "يلا نرجع نذاكر 💪"]]);
+  schedulePush(pushItems());
   try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (e) {}
   render();
 }
