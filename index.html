@@ -3,7 +3,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d0b1a" id="themeMeta">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -58,7 +58,7 @@ h2{font-size:17px;margin:22px 0 8px;font-weight:700}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .chip{border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:14px;border-radius:20px;padding:8px 14px;cursor:pointer}
 .chip.on{background:var(--deep);border-color:var(--deep);color:#fff}
-.input{width:100%;background:var(--card2);color:var(--text);border:0;border-radius:12px;padding:12px;font:inherit;font-size:16px;margin:6px 0;outline:none;direction:rtl}
+.input{width:100%;background:var(--card2);color:var(--text);border:0;border-radius:12px;padding:12px;font:inherit;font-size:16px;margin:6px 0;outline:none;direction:rtl;unicode-bidi:plaintext}
 textarea.input{min-height:72px;resize:none}
 .item{margin-top:10px}
 .item .t{font-size:17px;font-weight:700}
@@ -207,6 +207,8 @@ function save() {
 
 // ---------- حسابات ----------
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+// نص المستخدم جوه <bdi> عشان العربي والإنجليزي مايتلخبطوش في نفس السطر
+const bt = s => "<bdi>" + esc(s) + "</bdi>";
 const dayKey = t => new Date(t).toDateString();
 const startOfDay = t => { const x = new Date(t); x.setHours(0, 0, 0, 0); return x.getTime(); };
 const daysLeft = t => Math.round((startOfDay(t) - startOfDay(Date.now())) / DAY);
@@ -215,12 +217,14 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 function fmtMins(m) { m = Math.round(m || 0); const h = Math.floor(m / 60), r = m % 60; return h ? h + " س" + (r ? " و " + r + " د" : "") : r + " د"; }
 function fmtClock(ms) { ms = Math.max(0, ms); const m = Math.floor(ms / 60000), s = Math.floor(ms % 60000 / 1000); return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0"); }
 function fmtTime(t) { const x = new Date(t); let h = x.getHours(); const m = String(x.getMinutes()).padStart(2, "0"), ap = h < 12 ? "ص" : "م"; h = h % 12 || 12; return h + ":" + m + " " + ap; }
-function liveMins(day, now) { if (!d.cur || d.cur.done || dayKey(d.cur.start) !== day) return 0; return Math.max(0, Math.min(d.cur.mins, Math.floor((now - d.cur.start) / 60000))); }
+// الوقت اللي اتذاكر فعلاً (من غير وقت الإيقاف المؤقت)
+function studiedMs(c, now = Date.now()) { return Math.max(0, (c.pausedAt || now) - c.start - (c.pausedMs || 0)); }
+function liveMins(day, now) { if (!d.cur || d.cur.done || dayKey(d.cur.start) !== day) return 0; return Math.max(0, Math.min(d.cur.mins, Math.floor(studiedMs(d.cur, now) / 60000))); }
 function minsOn(day, now = Date.now()) { return d.sessions.filter(x => dayKey(x.start) === day).reduce((a, x) => a + x.mins, 0) + liveMins(day, now); }
 function rangeMins(a, b) { let t = 0; for (let i = a; i < b; i++) t += minsOn(dayKey(Date.now() - i * DAY)); return t; }
 function streak() { let n = 0; for (let i = 0; i < 400; i++) { if (minsOn(dayKey(Date.now() - i * DAY)) > 0) n++; else if (i > 0) break; } return n; }
 function bestStreak() { const s = new Set(d.sessions.map(x => dayKey(x.start))); let b = 0, c = 0; for (let i = 400; i >= 0; i--) { if (s.has(dayKey(Date.now() - i * DAY))) { c++; b = Math.max(b, c); } else c = 0; } return b; }
-function phase(now = Date.now()) { if (!d.cur) return "idle"; if (now < d.cur.end) return "study"; if (now < d.cur.end + d.cur.breakMin * 60000) return "break"; return "idle"; }
+function phase(now = Date.now()) { if (!d.cur) return "idle"; if (d.cur.pausedAt && !d.cur.done) return "paused"; if (now < d.cur.end) return "study"; if (now < d.cur.end + d.cur.breakMin * 60000) return "break"; return "idle"; }
 function examLabel(t) { const n = daysLeft(t); return n <= 0 ? "النهارده!" : n === 1 ? "بكرة" : n === 2 ? "بعد يومين" : "بعد " + n + (n <= 10 ? " أيام" : " يوم"); }
 const upcoming = () => d.exams.filter(e => daysLeft(e.date) >= 0).sort((a, b) => a.date - b.date);
 function suggestion() {
@@ -269,13 +273,16 @@ const BADGES = [
 ];
 
 // ---------- خطة الامتحان ----------
+const revFor = dl => dl >= 7 ? 2 : dl >= 4 ? 1 : 0;
 function planToday(e) {
   if (!e.total) return null;
   const tk = dayKey(Date.now()), todayDone = (e.log && e.log[tk]) || 0;
   const remStart = Math.max(0, e.total - (e.done || 0) + todayDone);
-  const days = Math.max(1, daysLeft(e.date));
+  // آخر يوم أو يومين قبل الامتحان بيتسابوا للمراجعة
+  const dl = daysLeft(e.date), rev = e.rev ?? revFor(dl), review = rev > 0 && dl <= rev;
+  const days = Math.max(1, review ? dl : dl - rev);
   const target = Math.min(remStart, Math.ceil(remStart / days));
-  return { target, todayDone, left: e.total - (e.done || 0) };
+  return { target, todayDone, left: e.total - (e.done || 0), rev, review };
 }
 
 // ---------- مواقيت الصلاة (الهيئة المصرية العامة للمساحة: فجر 19.5° / عشاء 17.5°) ----------
@@ -427,7 +434,7 @@ function ring(size, p, color, big, small, id) {
     <circle ${id ? `id="${id}"` : ""} cx="${size / 2}" cy="${size / 2}" r="${r}" style="stroke:var(${color})" stroke-width="${sw}" fill="none" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}"/></svg>
     <div class="lbl"><div class="big" ${id ? `id="${id}T"` : ""}>${big}</div><div class="small" ${id ? `id="${id}L"` : ""}>${small}</div></div></div>`;
 }
-const chips = (items, sel, act, label = v => v) => `<div class="chips">${items.map(v => `<button class="chip ${String(v) === String(sel) ? "on" : ""}" data-act="${act}" data-v="${esc(v)}">${esc(label(v))}</button>`).join("")}</div>`;
+const chips = (items, sel, act, label = v => v) => `<div class="chips">${items.map(v => `<button class="chip ${String(v) === String(sel) ? "on" : ""}" data-act="${act}" data-v="${esc(v)}">${bt(label(v))}</button>`).join("")}</div>`;
 const hbar = (p, g) => `<div class="hbar ${g ? "g" : ""}"><i style="width:${Math.round(Math.max(0, Math.min(1, p)) * 100)}%"></i></div>`;
 function toast(msg, ms = 3500) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", ms); }
 const sheetOpen = () => $("sheetBg").classList.contains("show");
@@ -502,7 +509,7 @@ function levelCard() {
 function planCard() {
   const rows = upcoming().filter(e => e.total).map(e => { const p = planToday(e); if (!p) return "";
     const ok = p.todayDone >= p.target;
-    return `<div class="line"><span>${esc(e.subject)}: ${p.target ? p.target + " " + esc(e.unit || "شابتر") : "مفيش النهارده"}</span><b class="${ok ? "green" : ""}">${ok ? "✓ خلصت" : p.todayDone + " من " + p.target}</b></div>`; }).join("");
+    return `<div class="line"><span>${bt(e.subject)}: ${p.review && !p.left ? "🔁 مراجعة" : p.target ? p.target + " " + esc(e.unit || "شابتر") : "مفيش النهارده"}</span><b class="${ok ? "green" : ""}">${ok ? "✓ خلصت" : p.todayDone + " من " + p.target}</b></div>`; }).join("");
   return rows ? `<div class="card" style="margin-top:10px" data-act="tab" data-v="exams"><b>🗓 خطة النهارده</b>${rows}</div>` : "";
 }
 function prayerCard() {
@@ -522,25 +529,42 @@ function viewTimer(now) {
         <div class="stat"><b>🏆 ${d.badges.length}</b><span class="tiny">إنجاز</span></div></div>
       ${levelCard()}
       ${planCard()}
-      ${ex && !ex.total ? `<div class="card info orange">📅 <span>${esc(ex.subject)} ${examLabel(ex.date)}</span></div>` : ""}
+      ${ex && !ex.total ? `<div class="card info orange">📅 <span>${bt(ex.subject)} ${examLabel(ex.date)}</span></div>` : ""}
       ${due ? `<div class="card info pink" data-act="tab" data-v="reviews">🧠 <span>عندك ${due} مراجعة النهارده</span></div>` : ""}
       ${prayerCard()}
-      ${sg ? `<div class="card info" style="color:var(--muted)">💡 <span>المقترح: ذاكر ${esc(sg.subject)}</span></div>` : ""}
+      ${sg ? `<div class="card info" style="color:var(--muted)">💡 <span>المقترح: ذاكر ${bt(sg.subject)}</span></div>` : ""}
       <button class="btn big" data-act="startSheet">▶️  ابدأ مذاكرة</button>
       ${!isStandalone() ? `<div class="card install" style="margin-top:16px"><b>📲 ثبّته على موبايلك</b>
         <p class="small" style="margin:6px 0 0">آيفون: دوس زرار المشاركة في Safari ← «إضافة إلى الشاشة الرئيسية».<br>أندرويد: من قايمة Chrome ← «تثبيت التطبيق».</p></div>` : ""}`;
   }
-  const study = ph === "study";
-  const left = study ? d.cur.end - now : d.cur.end + d.cur.breakMin * 60000 - now;
-  const tot = study ? d.cur.end - d.cur.start : d.cur.breakMin * 60000;
-  return `<h1>${study ? "📖 " + esc(d.cur.subject || "وقت المذاكرة") : "خلصت الجلسة 🎉"}</h1>
-    <div class="center">${ring(280, left / tot, study ? "--purple" : "--green", fmtClock(left), study ? "فاضل على الراحة" : "☕️ راحة", "rg")}</div>
-    <p class="muted" id="tip" style="text-align:center">${study ? TIPS[Math.floor((now - d.cur.start) / 300000) % TIPS.length] : "قوم اتحرك واشرب مية 😄"}</p>
+  const paused = ph === "paused", study = ph === "study" || paused;
+  const { left, tot } = timeLeft(ph, now);
+  return `<h1>${study ? "📖 " + bt(d.cur.subject || "وقت المذاكرة") : "خلصت الجلسة 🎉"}</h1>
+    <div class="center">${ring(280, left / tot, paused ? "--orange" : study ? "--purple" : "--green", fmtClock(left), paused ? "⏸ واقف مؤقتًا" : study ? "فاضل على الراحة" : "☕️ راحة", "rg")}</div>
+    <p class="muted" id="tip" style="text-align:center">${paused ? "خد نفسك، ولما ترجع دوس «كمّل» 🤍" : study ? TIPS[Math.floor(studiedMs(d.cur, now) / 300000) % TIPS.length] : "قوم اتحرك واشرب مية 😄"}</p>
     ${study && d.cur.awayN ? `<p class="small" style="text-align:center">📵 خرجت من التطبيق ${d.cur.awayN} مرة</p>` : ""}
-    ${study && d.set.push ? `<p class="small" id="pushSt" style="text-align:center">${d.cur.pushOk ? "🔔 هيوصلك إشعار لما الوقت يخلص" : "⏳ بظبط الإشعار… استنى ثانية قبل ما تخرج"}</p>` : ""}
-    ${study ? `<div class="chips" style="justify-content:center">${Object.entries(AMB).map(([k, n]) => `<button class="chip ${d.set.amb === k ? "on" : ""}" data-act="amb" data-v="${k}">${n}</button>`).join("")}</div>` : ""}
-    ${study && d.cur.tasks.length ? `<div class="card" style="margin-top:10px">${d.cur.tasks.map(t => `<div class="task">☐ ${esc(t.t)}</div>`).join("")}</div>` : ""}
+    ${ph === "study" && d.set.push ? `<p class="small" id="pushSt" style="text-align:center">${d.cur.pushOk ? "🔔 هيوصلك إشعار لما الوقت يخلص" : "⏳ بظبط الإشعار… استنى ثانية قبل ما تخرج"}</p>` : ""}
+    ${ph === "study" ? `<div class="chips" style="justify-content:center">${Object.entries(AMB).map(([k, n]) => `<button class="chip ${d.set.amb === k ? "on" : ""}" data-act="amb" data-v="${k}">${n}</button>`).join("")}</div>` : ""}
+    ${study && d.cur.tasks.length ? `<div class="card" style="margin-top:10px">${d.cur.tasks.map((t, i) => `<div class="task" style="cursor:pointer" data-act="curTask" data-v="${i}">${t.done ? "✅" : "⬜️"} ${bt(t.t)}</div>`).join("")}</div>` : ""}
+    ${paused ? `<button class="btn" data-act="resume">▶️  كمّل</button>` : study ? `<button class="btn" data-act="pause">⏸  إيقاف مؤقت</button>` : ""}
     ${study ? `<button class="btn ghost" data-act="stopAsk">⏹  وقّف الجلسة</button>` : `<button class="btn" data-act="newFromBreak">📖  ابدأ جلسة جديدة</button>`}`;
+}
+function timeLeft(ph, now) {
+  const c = d.cur;
+  if (ph === "paused") return { left: c.end - c.pausedAt, tot: c.mins * 60000 };
+  if (ph === "study") return { left: c.end - now, tot: c.mins * 60000 };
+  return { left: c.end + c.breakMin * 60000 - now, tot: c.breakMin * 60000 };
+}
+function pause() {
+  const c = d.cur; if (!c || phase() !== "study") return;
+  c.pausedAt = Date.now(); c.pushOk = false; cancelPush(["end", "brk"]);
+  stopAmb(); keepAwake(false); save(); render();
+}
+function resume() {
+  const c = d.cur; if (!c || !c.pausedAt) return;
+  const dt = Date.now() - c.pausedAt;
+  c.end += dt; c.pausedMs = (c.pausedMs || 0) + dt; delete c.pausedAt; eyeNext = eyeNext ? eyeNext + dt : Date.now() + 20 * 60000;
+  save(); unlockAudio(); keepAwake(true); startAmb(); schedulePush(pushItems()); render();
 }
 const PERIODS = [["🌅 الفجر", 4, 8], ["☀️ الصبح", 8, 12], ["🌤 الضهر", 12, 16], ["🌇 العصر", 16, 20], ["🌙 بالليل", 20, 24], ["🦉 بعد نص الليل", 0, 4]];
 function bestTimeCard() {
@@ -554,7 +578,7 @@ function bestTimeCard() {
     ${rows.filter(r => r.m).map(r => `<div style="margin-top:8px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${r.n}</span><span class="small">${fmtMins(r.m)}${r.f != null ? " · تركيز " + r.f + "%" : ""}</span></div>${hbar(r.m / mx)}</div>`).join("")}</div>`;
 }
 function viewStats() {
-  const days = []; for (let i = 6; i >= 0; i--) { const t = Date.now() - i * DAY; days.push({ n: new Date(t).toLocaleDateString("ar-EG", { weekday: "short" }), m: minsOn(dayKey(t)) }); }
+  const days = []; for (let i = 6; i >= 0; i--) { const t = Date.now() - i * DAY; days.push({ n: new Date(t).toLocaleDateString("ar-EG-u-nu-latn", { weekday: "short" }), m: minsOn(dayKey(t)) }); }
   const max = Math.max(d.goal, ...days.map(x => x.m));
   const wk = d.sessions.filter(x => Date.now() - x.start < 7 * DAY);
   const by = {}; wk.forEach(x => { const k = x.subject || "بدون اسم"; by[k] = (by[k] || 0) + x.mins; });
@@ -575,7 +599,7 @@ function viewStats() {
     <h2>📵 التركيز (آخر 7 أيام)</h2>
     <div class="card"><div class="line"><span>متوسط تركيزك</span><b>${f == null ? "—" : f + "%"}</b></div><div class="line"><span>خرجت من التطبيق وانت بتذاكر</span><b>${awayN} مرة</b></div></div>
     <h2>⏰ أحسن وقت ليك</h2>${bestTimeCard()}
-    <h2>📘 المواد (آخر 7 أيام)</h2><div class="card">${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="line"><span>${esc(k)}</span><b>${fmtMins(v)}</b></div>`).join("") || `<p class="muted">لسه مفيش</p>`}</div>
+    <h2>📘 المواد (آخر 7 أيام)</h2><div class="card">${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="line"><span>${bt(k)}</span><b>${fmtMins(v)}</b></div>`).join("") || `<p class="muted">لسه مفيش</p>`}</div>
     <h2>✅ المهام</h2><div class="card"><div class="line"><span>خلّصت الأسبوع ده</span><b>${tD} من ${tA}</b></div></div>
     <h2>🏆 الإنجازات (${d.badges.length} من ${BADGES.length})</h2>
     <div class="badges">${BADGES.map(b => `<div class="badge ${d.badges.includes(b[0]) ? "" : "off"}"><span>${b[1]}</span>${b[2]}</div>`).join("")}</div>`;
@@ -586,10 +610,11 @@ function viewExams() {
   return `<h1>📅 الامتحانات</h1><p class="muted">اكتب عدد الشباتر، وأنا أقسّمهم على الأيام اللي فاضلة لحد الامتحان.</p>
     ${ex.map(e => { const p = planToday(e);
       return `<div class="card item"><div style="display:flex;justify-content:space-between;align-items:flex-start">
-      <div><div class="t">${esc(e.subject)}</div><div class="s ${daysLeft(e.date) <= 3 ? "red" : "orange"}">${examLabel(e.date)} · ${new Date(e.date).toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" })}</div></div>
+      <div><div class="t">${bt(e.subject)}</div><div class="s ${daysLeft(e.date) <= 3 ? "red" : "orange"}">${examLabel(e.date)} · ${new Date(e.date).toLocaleDateString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long" })}</div></div>
       <div style="display:flex;gap:6px"><button class="sbtn" data-act="editExam" data-v="${e.id}">✏️</button><button class="sbtn" data-act="delExam" data-v="${e.id}">🗑</button></div></div>
       ${p ? `${hbar((e.done || 0) / e.total, e.done >= e.total)}
         <div class="s" style="margin-top:6px">خلّصت ${e.done || 0} من ${e.total} ${esc(e.unit)} ${e.done >= e.total ? "🎉 خلصت المنهج!" : ""}</div>
+        ${p.review ? `<div style="margin-top:8px;font-weight:700">🔁 النهارده يوم مراجعة${e.done < e.total ? "، بس لسه فاضلك " + (e.total - e.done) + " " + esc(e.unit) : ""}</div>` : p.rev && e.done < e.total ? `<div class="small" style="margin-top:6px">🔁 سايبلك آخر ${p.rev === 1 ? "يوم" : "يومين"} قبل الامتحان للمراجعة</div>` : ""}
         ${e.done < e.total ? `<div style="margin-top:8px;font-weight:700">🗓 النهارده: ${p.target} ${esc(e.unit)} <span class="${p.todayDone >= p.target ? "green" : "small"}">(${p.todayDone >= p.target ? "✓ خلصت حصة النهارده" : "خلّصت " + p.todayDone})</span></div>` : ""}
         <div class="acts"><button class="sbtn" data-act="planInc" data-v="${e.id}">✅ خلّصت ${esc(e.unit)}</button><button class="sbtn" data-act="planDec" data-v="${e.id}">↩️ تراجع</button></div>`
       : `<div class="acts"><button class="sbtn" data-act="planSet" data-v="${e.id}">🗓 اعمل خطة</button></div>`}</div>`; }).join("")}
@@ -605,7 +630,7 @@ function viewExams() {
 const CARD_INT = [0, 1, 3, 7, 14, 30];
 const dueCards = () => d.cards.filter(c => c.next < startOfDay(Date.now()) + DAY);
 function viewReviews() {
-  const seg = `<div class="seg"><button class="${revSeg === "topics" ? "on" : ""}" data-act="revSeg" data-v="topics">🧠 مواضيع (${dueReviews().length})</button><button class="${revSeg === "cards" ? "on" : ""}" data-act="revSeg" data-v="cards">🃏 كروت (${dueCards().length})</button></div>`;
+  const seg = `<div class="seg"><button class="${revSeg === "topics" ? "on" : ""}" data-act="revSeg" data-v="topics">🧠 مواضيع${dueReviews().length ? " (" + dueReviews().length + ")" : ""}</button><button class="${revSeg === "cards" ? "on" : ""}" data-act="revSeg" data-v="cards">🃏 كروت${dueCards().length ? " (" + dueCards().length + ")" : ""}</button></div>`;
   if (revSeg === "cards") {
     const dc = dueCards(), subs = [...new Set(d.cards.map(c => c.subject || "عام"))];
     return `<h1>🧠 المراجعات</h1>${seg}
@@ -618,12 +643,12 @@ function viewReviews() {
         <datalist id="subjList2">${d.subjects.map(s => `<option value="${esc(s)}">`).join("")}</datalist>
         <button class="btn" data-act="cardAdd">✓ ضيف الكارت</button></div>
       ${subs.map(s => { const l = d.cards.filter(c => (c.subject || "عام") === s);
-        return `<h2>${esc(s)} (${l.length})</h2>${l.map(c => `<div class="card item" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><div style="font-weight:700">${esc(c.q)}</div><div class="s">صندوق ${c.box + 1} من ${CARD_INT.length} · ${c.next < startOfDay(Date.now()) + DAY ? "عليك النهارده" : examLabel(c.next)}</div></div><button class="sbtn" data-act="cardDel" data-v="${c.id}">🗑</button></div>`).join("")}`; }).join("")}`;
+        return `<h2>${bt(s)} (${l.length})</h2>${l.map(c => `<div class="card item" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><div style="font-weight:700">${bt(c.q)}</div><div class="s">صندوق ${c.box + 1} من ${CARD_INT.length} · ${c.next < startOfDay(Date.now()) + DAY ? "عليك النهارده" : examLabel(c.next)}</div></div><button class="sbtn" data-act="cardDel" data-v="${c.id}">🗑</button></div>`).join("")}`; }).join("")}`;
   }
   const due = dueReviews(), later = d.reviews.filter(r => !due.includes(r)).sort((a, b) => a.next - b.next);
-  const item = (r, isDue) => `<div class="card item"><div class="t">${isDue ? "🔴" : "⏳"} ${esc(r.topic)}</div>
+  const item = (r, isDue) => `<div class="card item"><div class="t">${isDue ? "🔴" : "⏳"} ${bt(r.topic)}</div>
     <div class="s">${isDue ? "عليك مراجعته النهارده" : examLabel(r.next)} · المرحلة ${r.stage + 1} من ${STEPS.length}</div>
-    <div class="acts"><button class="sbtn" data-act="revDone" data-v="${r.id}">✅ راجعته</button>
+    <div class="acts">${isDue ? `<button class="sbtn" data-act="revDone" data-v="${r.id}">✅ راجعته</button>` : ""}
       ${isDue ? `<button class="sbtn" data-act="revLater" data-v="${r.id}">⏭ بكرة</button>` : ""}
       <button class="sbtn" data-act="revDel" data-v="${r.id}">🗑</button></div></div>`;
   return `<h1>🧠 المراجعات</h1>${seg}<p class="muted">بتراجع كل موضوع بعد يوم ← 3 أيام ← أسبوع ← أسبوعين، وبعدها بيبقى ثابت في دماغك.</p>
@@ -704,7 +729,7 @@ function render() {
 let lastPh = phase(), eyeNext = 0, lastPrayerCheck = Date.now();
 function tick(force) {
   const now = Date.now();
-  if (d.cur && !d.cur.done && now >= d.cur.end) {
+  if (d.cur && !d.cur.done && !d.cur.pausedAt && now >= d.cur.end) {
     const c = d.cur;
     if (c.awayAt) { c.awayN = (c.awayN || 0) + 1; c.awayMs = (c.awayMs || 0) + Math.max(0, c.end - c.awayAt); delete c.awayAt; }
     const s = { start: c.start, mins: c.mins, subject: c.subject || "", tasks: c.tasks || [], awayN: c.awayN || 0, awayMs: c.awayMs || 0 };
@@ -724,14 +749,14 @@ function tick(force) {
   }
   const ph = phase(now);
   if (force || ph !== lastPh) { lastPh = ph; render(); return; }
-  if (tab === "timer" && ph !== "idle" && $("rg")) {
-    const study = ph === "study";
-    const left = study ? d.cur.end - now : d.cur.end + d.cur.breakMin * 60000 - now;
-    const tot = study ? d.cur.end - d.cur.start : d.cur.breakMin * 60000;
-    const r = +$("rg").getAttribute("r"), c = 2 * Math.PI * r;
-    $("rg").setAttribute("stroke-dashoffset", c * (1 - Math.max(0, Math.min(1, left / tot))));
-    $("rgT").textContent = fmtClock(left);
-    document.title = (study ? "📖 " : "☕️ ") + fmtClock(left) + " — ذاكِر";
+  if (ph !== "idle") {
+    const { left, tot } = timeLeft(ph, now);
+    if (tab === "timer" && $("rg")) {
+      const r = +$("rg").getAttribute("r"), c = 2 * Math.PI * r;
+      $("rg").setAttribute("stroke-dashoffset", c * (1 - Math.max(0, Math.min(1, left / tot))));
+      $("rgT").textContent = fmtClock(left);
+    }
+    document.title = (ph === "paused" ? "⏸ " : ph === "study" ? "📖 " : "☕️ ") + fmtClock(left) + " — ذاكِر";
   } else if (ph === "idle" && document.title !== "ذاكِر — مؤقت المذاكرة") document.title = "ذاكِر — مؤقت المذاكرة";
 }
 function notifyNow(title, body) {
@@ -757,7 +782,7 @@ function startSheet() {
     <input class="input" id="customMins" inputmode="numeric" placeholder="أو اكتب مدة تانية (5–120)">
     <div id="prayWarn"></div>
     <h2>📘 بتذاكر إيه؟</h2>
-    ${sg ? `<p class="small orange" style="margin:0">💡 المقترح: ${esc(sg.subject)} (امتحانها ${examLabel(sg.date)})</p>` : ""}
+    ${sg ? `<p class="small orange" style="margin:0">💡 المقترح: ${bt(sg.subject)} (امتحانها ${examLabel(sg.date)})</p>` : ""}
     <input class="input" id="subj" placeholder="اسم المادة (اختياري)" value="${esc(subj)}">
     ${chips(d.subjects.slice(0, 6), subj, "pickSubj")}
     <h2>✅ هتخلّص إيه؟ (اختياري)</h2>
@@ -805,7 +830,7 @@ function stopAsk() {
 function stop(count) {
   cancelPush(["end", "brk"]);
   const c = d.cur; if (!c) return closeSheet();
-  const done = Math.floor((Date.now() - c.start) / 60000);
+  const done = Math.floor(studiedMs(c) / 60000);
   stopAmb();
   let s = null;
   if (count && done >= 1) { s = { start: c.start, mins: Math.min(done, c.mins), subject: c.subject, tasks: c.tasks, awayN: c.awayN || 0, awayMs: c.awayMs || 0 }; d.sessions.push(s); }
@@ -821,7 +846,7 @@ function reviewSheet(start) {
     <div class="card" style="margin-top:10px"><div class="line"><span>⏱ ذاكرت</span><b>${fmtMins(s.mins)}</b></div>
       <div class="line"><span>🎯 تركيزك</span><b class="${f >= 90 ? "green" : f >= 70 ? "orange" : "red"}">${f}%</b></div>
       <div class="line"><span>📵 خرجت من التطبيق</span><b>${s.awayN ? s.awayN + " مرة" : "ولا مرة 💪"}</b></div></div>
-    ${(s.tasks || []).length ? `<h2>✅ خلّصت إيه؟</h2>${s.tasks.map((t, i) => `<div class="task" style="font-size:17px;cursor:pointer" data-act="toggleTask" data-v="${i}">${t.done ? "✅" : "⬜️"} ${esc(t.t)}</div>`).join("")}` : ""}
+    ${(s.tasks || []).length ? `<h2>✅ خلّصت إيه؟</h2>${s.tasks.map((t, i) => `<div class="task" style="font-size:17px;cursor:pointer" data-act="toggleTask" data-v="${i}">${t.done ? "✅" : "⬜️"} ${bt(t.t)}</div>`).join("")}` : ""}
     ${s.mins >= 10 || (s.tasks || []).length ? `<h2>🧠 تضيفه للمراجعات؟</h2><p class="small" style="margin:0">هفكّرك تراجعه بعد يوم، و3 أيام، وأسبوع، وأسبوعين.</p>
     <input class="input" id="revT" value="${esc(done.length ? done.join("، ") : s.subject || "")}" placeholder="الموضوع">
     <button class="btn" data-act="revFromSession">➕ ضيفه للمراجعات</button>` : ""}
@@ -833,8 +858,8 @@ let cq = [], cShow = false, cStats = { ok: 0, no: 0 };
 function cardsSheet() {
   const c = cq[0];
   if (!c) { openSheet(`<div style="font-size:56px">🎉</div><h1>خلصت الكروت!</h1><p class="muted">عرفت ${cStats.ok} · محتاج تراجع ${cStats.no}</p><button class="btn" data-act="closeSheet">تمام</button>`, true); render(); return; }
-  openSheet(`<div style="display:flex;justify-content:space-between" class="small"><span>${esc(c.subject || "عام")}</span><span>فاضل ${cq.length}</span></div>
-    <div class="flash" data-act="cardFlip"><div>${esc(c.q)}</div>${cShow ? `<div class="a">${esc(c.a).replace(/\n/g, "<br>")}</div>` : `<div class="small" style="margin-top:16px">دوس عشان تشوف الإجابة 👆</div>`}</div>
+  openSheet(`<div style="display:flex;justify-content:space-between" class="small"><span>${bt(c.subject || "عام")}</span><span>فاضل ${cq.length}</span></div>
+    <div class="flash" data-act="cardFlip"><div dir="auto">${esc(c.q)}</div>${cShow ? `<div class="a" dir="auto">${esc(c.a).replace(/\n/g, "<br>")}</div>` : `<div class="small" style="margin-top:16px">دوس عشان تشوف الإجابة 👆</div>`}</div>
     ${cShow ? `<div style="display:flex;gap:10px"><button class="btn danger" style="margin:0" data-act="cardAns" data-v="0">❌ معرفتهاش</button><button class="btn ok" style="margin:0" data-act="cardAns" data-v="1">✅ عرفتها</button></div>`
       : `<button class="btn" data-act="cardFlip">👁 اقلب الكارت</button>`}
     <button class="btn ghost" data-act="closeSheet">خروج</button>`);
@@ -852,13 +877,13 @@ function reportImage() {
   const by = {}; wk.forEach(s => { const k = s.subject || "بدون اسم"; by[k] = (by[k] || 0) + s.mins; }); const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
   txt("أسبوعي في المذاكرة 📚", W - 80, 140, 62, v("--text"));
   const d0 = new Date(Date.now() - 6 * DAY), d1 = new Date();
-  txt(d0.toLocaleDateString("ar-EG", { day: "numeric", month: "long" }) + " – " + d1.toLocaleDateString("ar-EG", { day: "numeric", month: "long" }), W - 80, 200, 32, v("--muted"), "500");
+  txt(d0.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" }) + " – " + d1.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" }), W - 80, 200, 32, v("--muted"), "500");
   rr(80, 250, W - 160, 230, 40, v("--card"));
   txt(fmtMins(rangeMins(0, 7)), W / 2, 380, 110, v("--purple"), "900", "center");
   txt("إجمالي المذاكرة", W / 2, 440, 34, v("--muted"), "500", "center");
   // الأعمدة
   rr(80, 510, W - 160, 380, 40, v("--card"));
-  const days = []; for (let i = 6; i >= 0; i--) { const t = Date.now() - i * DAY; days.push({ n: new Date(t).toLocaleDateString("ar-EG", { weekday: "short" }), m: minsOn(dayKey(t)) }); }
+  const days = []; for (let i = 6; i >= 0; i--) { const t = Date.now() - i * DAY; days.push({ n: new Date(t).toLocaleDateString("ar-EG-u-nu-latn", { weekday: "short" }), m: minsOn(dayKey(t)) }); }
   const mx = Math.max(d.goal, ...days.map(q => q.m)), bw = 80, gap = (W - 160 - 80 - bw * 7) / 6;
   days.forEach((q, i) => { const bx = W - 120 - bw - i * (bw + gap) - 0, bh = Math.max(8, q.m / mx * 240);
     // RTL: أول يوم على اليمين
@@ -924,8 +949,9 @@ function editExamSave(e) {
   const subj = $("edSubj").value.trim(), dt = $("edDate").value, tot = parseInt(toEn($("edTotal").value.trim()));
   if (!subj) return toast("اكتب اسم المادة"); if (!dt) return toast("اختار التاريخ");
   const [y, m, dd] = dt.split("-").map(Number);
-  e.subject = subj; e.date = new Date(y, m - 1, dd).getTime();
-  if (tot > 0) { e.total = Math.min(tot, 500); e.unit = edUnit; e.done = Math.min(e.done || 0, e.total); e.log = e.log || {}; }
+  const nd = new Date(y, m - 1, dd).getTime(); if (nd !== e.date) delete e.rev;
+  e.subject = subj; e.date = nd;
+  if (tot > 0) { e.total = Math.min(tot, 500); e.unit = edUnit; e.done = Math.min(e.done || 0, e.total); e.log = e.log || {}; if (e.rev == null) e.rev = revFor(daysLeft(e.date)); }
   else { delete e.total; delete e.unit; delete e.done; delete e.log; }
   if (!d.subjects.includes(subj)) d.subjects.unshift(subj);
   save(); closeSheet(); render(); toast("✓ اتعدّل");
@@ -971,7 +997,7 @@ function onboarding() {
   const ob = $("ob"); ob.classList.add("show"); clearInterval(obTimer);
   const last = obStep === OB_N - 1;
   const extra = obStep === 4 ? `<div class="gchips">${[60, 120, 180, 240, 300, 360].map(v => `<button class="${d.goal === v ? "on" : ""}" data-act="obGoal" data-v="${v}">${fmtMins(v)}</button>`).join("")}</div>`
-    : last ? `<div class="gchips" style="max-height:170px;overflow-y:auto">${Object.entries(CITIES).map(([k, c]) => `<button class="${d.set.prayer && d.set.city === k ? "on" : ""}" data-act="obCity" data-v="${k}">${c[0]}</button>`).join("")}<button class="${!d.set.prayer ? "on" : ""}" data-act="obCity" data-v="off">مش محتاج</button></div>` : "";
+    : last ? `<div class="gchips" style="max-height:280px;overflow-y:auto">${Object.entries(CITIES).map(([k, c]) => `<button class="${d.set.prayer && d.set.city === k ? "on" : ""}" data-act="obCity" data-v="${k}">${c[0]}</button>`).join("")}<button class="${!d.set.prayer ? "on" : ""}" data-act="obCity" data-v="off">مش محتاج</button></div>` : "";
   ob.innerHTML = `<div class="top"><span style="font-weight:800;opacity:.85">ذاكِر</span>${obStep < 4 ? `<button class="skip" data-act="obSkip">تخطّي</button>` : obStep > 0 ? `<button class="skip" data-act="obBack">رجوع</button>` : ""}</div>
     <div class="stage"><div class="slide ${obDir > 0 ? "in" : "back"}">${obArt(obStep)}<h1>${OB_TXT[obStep][0]}</h1><p class="sub">${OB_TXT[obStep][1]}</p>${extra}</div></div>
     <div class="bottom"><div class="dots">${Array.from({ length: OB_N }, (_, i) => `<i class="${i === obStep ? "on" : ""}"></i>`).join("")}</div>
@@ -1013,9 +1039,12 @@ document.addEventListener("click", e => {
     case "begin": begin(); break;
     case "closeSheet": closeSheet(); render(); break;
     case "stopAsk": stopAsk(); break;
+    case "pause": pause(); break;
+    case "resume": resume(); break;
+    case "curTask": { const t = d.cur && d.cur.tasks[+v]; if (t) { t.done = !t.done; save(); el.innerHTML = (t.done ? "✅ " : "⬜️ ") + bt(t.t); } break; }
     case "stop": stop(v === "count"); break;
     case "newFromBreak": cancelPush(["brk"]); d.cur = null; save(); render(); startSheet(); break;
-    case "toggleTask": { const s = d.sessions.find(x => x.start === revStart); if (s) { s.tasks[+v].done = !s.tasks[+v].done; save(); el.innerHTML = (s.tasks[+v].done ? "✅ " : "⬜️ ") + esc(s.tasks[+v].t); const dn = s.tasks.filter(t => t.done).map(t => t.t); if (dn.length && $("revT")) $("revT").value = dn.join("، "); afterProgress(); } break; }
+    case "toggleTask": { const s = d.sessions.find(x => x.start === revStart); if (s) { s.tasks[+v].done = !s.tasks[+v].done; save(); el.innerHTML = (s.tasks[+v].done ? "✅ " : "⬜️ ") + bt(s.tasks[+v].t); const dn = s.tasks.filter(t => t.done).map(t => t.t); if (dn.length && $("revT")) $("revT").value = dn.join("، "); afterProgress(); } break; }
     case "revFromSession": { const t = $("revT").value.trim(); if (t) { addReview(t); toast("اتضاف للمراجعات ✓ هفكّرك بكرة"); } closeSheet(); render(); break; }
     case "amb": d.set.amb = v; save(); startAmb(); el.parentNode.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === el)); break;
     case "ambPick": d.set.amb = v; save(); el.parentNode.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === el)); if (phase() === "study") startAmb(); else if (tab === "settings" && !sheetOpen()) ambTest(); break;
@@ -1026,16 +1055,16 @@ document.addEventListener("click", e => {
       const s = $("exSubj").value.trim(), dt = $("exDate").value, tot = parseInt(toEn($("exTotal").value.trim()));
       if (!s) return toast("اكتب اسم المادة"); if (!dt) return toast("اختار التاريخ");
       const [y, m, dd] = dt.split("-").map(Number);
-      d.exams.push({ id: uid(), subject: s, date: new Date(y, m - 1, dd).getTime(), ...(tot > 0 ? { total: Math.min(tot, 500), unit: exUnit, done: 0, log: {} } : {}) });
+      d.exams.push({ id: uid(), subject: s, date: new Date(y, m - 1, dd).getTime(), ...(tot > 0 ? { total: Math.min(tot, 500), unit: exUnit, done: 0, log: {}, rev: revFor(daysLeft(new Date(y, m - 1, dd).getTime())) } : {}) });
       if (!d.subjects.includes(s)) d.subjects.unshift(s);
       save(); render(); toast(tot > 0 ? "اتضاف ✓ والخطة جاهزة" : "اتضاف ✓"); break;
     }
-    case "delExam": { const e2 = exam(); if (e2) openSheet(`<h1>تمسح امتحان ${esc(e2.subject)}؟</h1><button class="btn danger" data-act="delExamOk" data-v="${v}">🗑 امسح</button><button class="btn ghost" data-act="closeSheet">لأ</button>`, true); break; }
+    case "delExam": { const e2 = exam(); if (e2) openSheet(`<h1>تمسح امتحان ${bt(e2.subject)}؟</h1><button class="btn danger" data-act="delExamOk" data-v="${v}">🗑 امسح</button><button class="btn ghost" data-act="closeSheet">لأ</button>`, true); break; }
     case "delExamOk": d.exams = d.exams.filter(x => x.id !== v); save(); closeSheet(); render(); break;
-    case "planSet": { const e2 = exam(); if (e2) openSheet(`<h1>🗓 خطة ${esc(e2.subject)}</h1><p class="muted">كام ${"شابتر أو محاضرة"} في المنهج؟</p>
+    case "planSet": { const e2 = exam(); if (e2) openSheet(`<h1>🗓 خطة ${bt(e2.subject)}</h1><p class="muted">كام ${"شابتر أو محاضرة"} في المنهج؟</p>
       <input class="input" id="planTot" inputmode="numeric" placeholder="مثلاً 8">${chips(["شابتر", "محاضرة", "صفحة", "درس"], exUnit, "exUnit")}
       <button class="btn" data-act="planSave" data-v="${v}">✓ اعمل الخطة</button><button class="btn ghost" data-act="closeSheet">إلغاء</button>`); break; }
-    case "planSave": { const e2 = exam(), tot = parseInt(toEn($("planTot").value.trim())); if (!(tot > 0)) return toast("اكتب رقم"); Object.assign(e2, { total: Math.min(tot, 500), unit: exUnit, done: 0, log: {} }); save(); closeSheet(); render(); break; }
+    case "planSave": { const e2 = exam(), tot = parseInt(toEn($("planTot").value.trim())); if (!(tot > 0)) return toast("اكتب رقم"); Object.assign(e2, { total: Math.min(tot, 500), unit: exUnit, done: 0, log: {}, rev: revFor(daysLeft(e2.date)) }); save(); closeSheet(); render(); break; }
     case "planInc": case "planDec": { const e2 = exam(); if (!e2) break; const k = dayKey(Date.now()); e2.log = e2.log || {};
       if (act === "planInc" && e2.done < e2.total) { e2.done++; e2.log[k] = (e2.log[k] || 0) + 1; const p = planToday(e2); toast(p.todayDone === p.target ? "🎉 خلّصت حصة النهارده!" : "✓ " + e2.done + " من " + e2.total); }
       if (act === "planDec" && e2.done > 0) { e2.done--; if (e2.log[k] > 0) e2.log[k]--; }
@@ -1113,14 +1142,14 @@ function startAmbForce() { if (d.set.amb === "off") return toast("اختار ص�
 document.addEventListener("input", e => {
   if (e.target.id === "vol") { d.set.vol = +e.target.value; $("volLbl").textContent = d.set.vol + "%"; save(); }
   if (e.target.id === "ambVol") { d.set.ambVol = +e.target.value; $("ambLbl").textContent = d.set.ambVol + "%"; save(); setAmbVol(); }
-  if (e.target.id === "customMins") prayWarn();
+  if (e.target.id === "customMins") { const has = !!e.target.value.trim(); e.target.parentNode.querySelectorAll('[data-act="pickMins"]').forEach(c => c.classList.toggle("on", !has && +c.dataset.v === st.mins)); prayWarn(); }
 });
 let volT = null;
 document.addEventListener("change", e => { if (e.target.id === "vol") { unlockAudio(); clearTimeout(volT); volT = setTimeout(() => playOnce(d.set.tone), 50); } });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "revTopic") { const t = e.target.value.trim(); if (t) { addReview(t); render(); } } });
 function addReview(topic) { d.reviews.push({ id: uid(), topic, stage: 0, next: startOfDay(Date.now()) + DAY }); save(); }
 // بيانات النسخ القديمة: امتحانات من غير id
-function migrate() { d.exams.forEach(e => { if (!e.id) e.id = uid(); }); d.cards = d.cards || []; if (d.lvl == null) d.lvl = levelInfo().i; }
+function migrate() { d.exams.forEach(e => { if (!e.id) e.id = uid(); if (e.total && e.rev == null) e.rev = revFor(daysLeft(e.date)); }); d.cards = d.cards || []; if (d.lvl == null) d.lvl = levelInfo().i; }
 
 // ---------- البداية ----------
 migrate(); if (!localStorage.getItem(KEY + "_lvl")) { d.lvl = levelInfo().i; try { localStorage.setItem(KEY + "_lvl", "1"); } catch (e) {} } save();
