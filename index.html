@@ -845,19 +845,21 @@ function mqttClient(urls, o) {
   const enc = new TextEncoder(), dec = new TextDecoder();
   const str = x => { const b = enc.encode(x); return [b.length >> 8, b.length & 255, ...b]; };
   const pkt = (h, body) => { const l = []; let n = body.length; do { let x = n % 128; n = Math.floor(n / 128); if (n) x |= 128; l.push(x); } while (n); return new Uint8Array([h, ...l, ...body]); };
-  let ws = null, buf = new Uint8Array(0), ping = null, closed = false, up = false, pid = 1, ui = 0, wait = 1000, rt = null;
+  let ws = null, buf = new Uint8Array(0), ping = null, closed = false, up = false, pid = 1, fails = 0, wait = 1000, rt = null;
+  // الكل يبدأ بنفس السيرفر عشان يشوفوا بعض؛ التاني احتياطي بس لو الأول مش راضي 3 مرات
+  const pick = () => urls[fails >= 3 ? 1 % urls.length : 0];
   const send = p => { try { if (ws && ws.readyState === 1) { ws.send(p); return true; } } catch (e) {} return false; };
   const later = () => { if (closed) return; clearTimeout(rt); rt = setTimeout(open, wait); wait = Math.min(20000, wait * 2); };
   function open() {
     clearTimeout(rt); if (closed) return;
-    let w; try { w = ws = new WebSocket(urls[ui % urls.length], "mqtt"); } catch (e) { ui++; return later(); }
+    let w; try { w = ws = new WebSocket(pick(), "mqtt"); } catch (e) { fails = fails >= 3 ? 0 : fails + 1; return later(); }
     w.binaryType = "arraybuffer"; buf = new Uint8Array(0);
     const to = setTimeout(() => { if (w === ws && !up) try { w.close(); } catch (e) {} }, 9000);
     w.onopen = () => { const pay = [...str(o.id())], wl = o.will && o.will(); let fl = 2;
       if (wl) { fl |= 4 | 32; pay.push(...str(wl.topic), ...str(wl.payload)); }
       send(pkt(0x10, [...str("MQTT"), 4, fl, 0, 50, ...pay])); };
     w.onmessage = e => { if (w !== ws) return; const a = new Uint8Array(e.data), n = new Uint8Array(buf.length + a.length); n.set(buf); n.set(a, buf.length); buf = n; parse(); };
-    w.onclose = () => { clearTimeout(to); if (w !== ws) return; clearInterval(ping); const was = up; up = false; if (!was) ui++; else o.onDown && o.onDown(); later(); };
+    w.onclose = () => { clearTimeout(to); if (w !== ws) return; clearInterval(ping); const was = up; up = false; if (!was) fails = fails >= 3 ? 0 : fails + 1; else { fails = 0; o.onDown && o.onDown(); } later(); };
     w.onerror = () => {};
   }
   function parse() {
@@ -866,7 +868,7 @@ function mqttClient(urls, o) {
       do { if (i >= buf.length) return; b = buf[i++]; len += (b & 127) * mul; mul *= 128; } while (b & 128);
       if (buf.length < i + len) return;
       const h = buf[0], body = buf.slice(i, i + len), t = h >> 4; buf = buf.slice(i + len);
-      if (t === 2) { if (body[1] === 0) { up = true; wait = 1000; clearInterval(ping); ping = setInterval(() => send(new Uint8Array([0xC0, 0])), 25000); o.onUp && o.onUp(); } else try { ws.close(); } catch (e) {} }
+      if (t === 2) { if (body[1] === 0) { up = true; wait = 1000; if (pick() === urls[0]) fails = 0; clearInterval(ping); ping = setInterval(() => send(new Uint8Array([0xC0, 0])), 25000); o.onUp && o.onUp(); } else try { ws.close(); } catch (e) {} }
       else if (t === 3) { const tl = (body[0] << 8) | body[1]; let p = 2 + tl; if ((h >> 1) & 3) p += 2; try { o.onMsg(dec.decode(body.subarray(2, 2 + tl)), dec.decode(body.subarray(p))); } catch (e) {} }
     }
   }
