@@ -56,6 +56,23 @@ h2+.card,h2+.seg+.card{margin-top:0}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
 .btn.danger{background:#3b1530;color:var(--red)}
 .btn.ok{background:#14532d;color:#bbf7d0}
+[data-th=light] .btn.danger{background:#fdecee}
+[data-th=light] .btn.ok{background:#dcf5e6;color:#14532d}
+.tog{position:relative;width:50px;height:30px;border-radius:15px;border:0;padding:0;background:var(--line);cursor:pointer;flex-shrink:0;transition:background .2s}
+.tog i{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:right .2s}
+.tog.on{background:var(--deep)}.tog.on i{right:23px}
+.set{padding:2px 16px}
+.srow2{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.srow2 .sl{flex:1;min-width:0;font-size:15px}
+.sl small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;line-height:1.5;font-weight:400}
+.sblk{padding:13px 0;border-bottom:1px solid var(--line)}
+.sblk>.sl{font-size:15px}
+.sblk .chips{margin:10px 0 0}
+.set>:last-child{border-bottom:0}
+.vrow{display:flex;align-items:center;gap:10px;margin-top:10px}
+.vrow input{flex:1;accent-color:var(--purple);height:32px;margin:0}
+.vrow b{min-width:40px;text-align:left;font-size:13px}
+.sws{display:flex;gap:12px;justify-content:space-between}
 .sbtn{border:0;background:var(--card2);color:var(--text);font:inherit;font-size:14px;border-radius:12px;padding:8px 12px;cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .chip{border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:14px;border-radius:20px;padding:8px 14px;cursor:pointer}
@@ -71,10 +88,12 @@ textarea.input{min-height:72px;resize:none}
 .srow{padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .srow:last-of-type{border-bottom:0}
 .line b{color:var(--purple)}
-.chart{display:flex;align-items:flex-end;gap:8px;height:170px}
+.chart{display:flex;align-items:flex-end;gap:8px;height:150px}
 .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
 .bar{width:100%;border-radius:7px;background:var(--deep);min-height:3px}
 .bar.hit{background:var(--green)}
+.bar.z{background:var(--line)}
+.col .tiny.td{color:var(--text);font-weight:700}
 .hbar{height:10px;border-radius:6px;background:var(--card2);overflow:hidden;margin-top:6px}
 .hbar i{display:block;height:100%;background:var(--purple);border-radius:6px}
 .hbar.g i{background:var(--green)}
@@ -687,7 +706,7 @@ function viewTimer(now) {
   const ph = phase(now), today = minsOn(dayKey(now), now);
   if (ph === "idle") {
     const st = streak();
-    return `<div class="hello"><h1 style="margin:0">⏱ ذاكِر</h1>${st ? `<span class="streak">🔥 ${st === 1 ? "يوم" : st === 2 ? "يومين" : st + (st <= 10 ? " أيام" : " يوم")} ورا بعض</span>` : ""}</div>
+    return `<div class="hello"><h1 style="margin:0">⏱ ذاكِر</h1>${st ? `<span class="streak">🔥 ${st === 1 ? "أول يوم في السلسلة" : (st === 2 ? "يومين" : st + (st <= 10 ? " أيام" : " يوم")) + " ورا بعض"}</span>` : ""}</div>
       <div class="center">${ring(262, today / d.goal, today >= d.goal ? "--green" : "--purple", fmtMins(today), "من " + fmtMins(d.goal) + " النهارده", null, idleTree(now))}</div>
       ${todayCard(now)}
       <button class="btn big" data-act="startSheet">▶️  ابدأ مذاكرة</button>
@@ -747,11 +766,11 @@ function viewStats() {
   return `<h1>📊 إحصائيات</h1>
     <div class="row3"><div class="stat"><b>${fmtMins(minsOn(dayKey(Date.now())))}</b><span class="tiny">النهارده</span></div>
       <div class="stat"><b>${fmtMins(rangeMins(0, 7))}</b><span class="tiny">آخر 7 أيام</span></div>
-      <div class="stat"><b>🔥 ${streak()}</b><span class="tiny">أيام ورا بعض</span></div></div>
-    <div class="card"><div class="chart">${days.map(x => `<div class="col">${x.m ? `<span class="tiny">${Math.round(x.m / 6) / 10}س</span>` : ""}
-      <div class="bar ${x.m >= d.goal ? "hit" : ""}" style="height:${Math.max(3, x.m / max * 130)}px"></div><span class="tiny" style="margin-top:6px">${x.n}</span></div>`).join("")}</div>
-      <p class="tiny" style="margin:8px 0 0">الأخضر = حققت هدفك (${fmtMins(d.goal)})</p></div>
-    <button class="btn ghost" data-act="manualSheet">➕ ضيف مذاكرة بإيدك</button>
+      <div class="stat"><b>🔥 ${streak()}</b><span class="tiny">${streak() === 1 ? "يوم" : streak() === 2 ? "يومين" : streak() > 10 ? "يوم" : "أيام"} ورا بعض</span></div></div>
+    <div class="card"><div class="chart">${days.map((x, i) => `<div class="col">${x.m ? `<span class="tiny">${x.m < 60 ? x.m + "د" : Math.round(x.m / 6) / 10 + "س"}</span>` : ""}
+      <div class="bar ${x.m >= d.goal ? "hit" : x.m ? "" : "z"}" style="height:${Math.max(4, x.m / max * 110)}px"></div><span class="tiny${i === 6 ? " td" : ""}" style="margin-top:6px">${i === 6 ? "النهارده" : x.n}</span></div>`).join("")}</div>
+      <p class="tiny" style="margin:10px 0 0">العمود الأخضر = يوم حققت فيه هدفك (${fmtMins(d.goal)})</p></div>
+    <button class="more" data-act="manualSheet">➕ ذاكرت من غير التايمر؟ ضيفها بإيدك</button>
     <h2>🌳 جنينتك وإنجازك</h2>${gardenCard()}
     <div class="duo"><button class="btn" data-act="story" data-v="day">📸 ستوري بإنجازك</button><button class="btn ghost" data-act="report">🧾 تقرير الأسبوع</button></div>
     <h2>⭐ مستواك: ${L.icon} ${L.name}</h2>
@@ -829,13 +848,13 @@ function viewExams() {
       return `<div class="card item"><div style="display:flex;justify-content:space-between;align-items:flex-start">
       <div><div class="t">${bt(e.subject)}</div><div class="s ${daysLeft(e.date) <= 3 ? "red" : "orange"}">${examLabel(e.date)} · ${new Date(e.date).toLocaleDateString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long" })}</div></div>
       <div style="display:flex;gap:6px"><button class="sbtn" data-act="editExam" data-v="${e.id}">✏️</button><button class="sbtn" data-act="delExam" data-v="${e.id}">🗑</button></div></div>
-      <button class="sbtn" style="margin-top:10px;width:100%;padding:11px;${daysLeft(e.date) <= 1 ? "background:var(--deep);color:#fff;font-weight:700" : ""}" data-act="night" data-v="${e.id}">🌙 ليلة الامتحان: عدّاد وكروتك الضعيفة وأهم النقط</button>
+      ${daysLeft(e.date) <= 1 ? `<button class="sbtn" style="margin-top:10px;width:100%;padding:11px;background:var(--deep);color:#fff;font-weight:700" data-act="night" data-v="${e.id}">🌙 ليلة الامتحان: عدّاد وكروتك الضعيفة وأهم النقط</button>` : ""}
       ${p ? `${hbar((e.done || 0) / e.total, e.done >= e.total)}
         <div class="s" style="margin-top:6px">خلّصت ${e.done || 0} من ${e.total} ${esc(e.unit)} ${e.done >= e.total ? "🎉 خلصت المنهج!" : ""}</div>
         ${p.review ? `<div style="margin-top:8px;font-weight:700">🔁 النهارده يوم مراجعة${e.done < e.total ? "، بس لسه فاضلك " + (e.total - e.done) + " " + esc(e.unit) : ""}</div>` : p.rev && e.done < e.total ? `<div class="small" style="margin-top:6px">🔁 سايبلك آخر ${p.rev === 1 ? "يوم" : "يومين"} قبل الامتحان للمراجعة</div>` : ""}
         ${e.done < e.total ? `<div style="margin-top:8px;font-weight:700">🗓 النهارده: ${p.target} ${esc(e.unit)} <span class="${p.todayDone >= p.target ? "green" : "small"}">(${p.todayDone >= p.target ? "✓ خلصت حصة النهارده" : "خلّصت " + p.todayDone})</span></div>` : ""}
-        <div class="acts"><button class="sbtn" data-act="planInc" data-v="${e.id}">✅ خلّصت ${esc(e.unit)}</button><button class="sbtn" data-act="planDec" data-v="${e.id}">↩️ تراجع</button></div>`
-      : `<div class="acts"><button class="sbtn" data-act="planSet" data-v="${e.id}">🗓 اعمل خطة</button></div>`}</div>`; }).join("")}
+        <div class="acts"><button class="sbtn" data-act="planInc" data-v="${e.id}">✅ خلّصت ${esc(e.unit)}</button><button class="sbtn" data-act="planDec" data-v="${e.id}">↩️ تراجع</button>${daysLeft(e.date) > 1 ? `<button class="sbtn" data-act="night" data-v="${e.id}">🌙 ليلة الامتحان</button>` : ""}</div>`
+      : `<div class="acts"><button class="sbtn" data-act="planSet" data-v="${e.id}">🗓 اعمل خطة</button>${daysLeft(e.date) > 1 ? `<button class="sbtn" data-act="night" data-v="${e.id}">🌙 ليلة الامتحان</button>` : ""}</div>`}</div>`; }).join("")}
     ${!ex.length ? `<p class="muted" style="margin-top:14px">مفيش امتحانات متسجلة.</p>` : ""}
     <div class="card" style="margin-top:16px"><b>➕ امتحان جديد</b>
       <input class="input" id="exSubj" placeholder="اسم المادة" list="subjList">
@@ -892,54 +911,61 @@ function contactCard() {
     </div></div>`;
 }
 const THEMES = [["purple", "#6b52cc"], ["blue", "#3d6cc9"], ["green", "#1f8a66"], ["pink", "#b8477e"], ["light", "#f6f4fa"]];
+const tog = (act, on) => `<button class="tog ${on ? "on" : ""}" data-act="${act}" data-v="${!on}" role="switch" aria-checked="${on}"><i></i></button>`;
+const srow = (label, sub, ctl) => `<div class="srow2"><span class="sl">${label}${sub ? `<small>${sub}</small>` : ""}</span>${ctl}</div>`;
+const sblk = (label, body) => `<div class="sblk">${label ? `<div class="sl">${label}</div>` : ""}${body}</div>`;
+const slider = (id, lbl, v) => `<div class="vrow"><span>🔈</span><input type="range" id="${id}" min="0" max="100" step="5" value="${v}"><span>🔊</span><b id="${lbl}" class="pur">${v}%</b></div>`;
+const THEME_AR = { purple: "بنفسجي", blue: "أزرق", green: "أخضر", pink: "بمبي", light: "فاتح" };
 function viewSettings() {
-  const pt = prayerTimes(new Date());
+  const pt = prayerTimes(new Date()), rem = !!(d.set.remind && d.set.push);
   return `<h1>⚙️ إعدادات</h1>
     ${!isStandalone() ? `<div class="card install"><b>📲 ثبّت ذاكِر على موبايلك</b>
       <p class="small" style="margin:6px 0 0">آيفون: دوس زرار المشاركة في Safari ← «إضافة إلى الشاشة الرئيسية».<br>أندرويد: من قايمة Chrome ← «تثبيت التطبيق».</p></div>` : ""}
-    <h2>🎨 الألوان</h2><div style="display:flex;gap:12px;margin:8px 0">${THEMES.map(([k, c]) => `<button class="swatch ${d.set.theme === k ? "on" : ""}" data-act="theme" data-v="${k}" style="background:${c};${k === "light" ? "box-shadow:inset 0 0 0 1px #ccc" : ""}" aria-label="${k}"></button>`).join("")}</div>
-    <h2>🎯 الهدف اليومي</h2>${chips([60, 120, 180, 240, 300, 360], d.goal, "setGoal", fmtMins)}
-    <h2>☕️ الراحة القصيرة</h2>${chips([3, 5, 7, 10], d.set.brk, "set:brk", v => v + " د")}
-    <h2>🛋 الراحة الطويلة</h2>${chips([10, 15, 20, 30], d.set.longBrk, "set:longBrk", v => v + " د")}
-    <p class="small">كل كام جلسة؟</p>${chips([3, 4, 5], d.set.longEvery, "set:longEvery", v => v + " جلسات")}
-    <h2>🔔 صوت لما الوقت يخلص</h2>${chips(["true", "false"], String(d.set.sound), "setB:sound", v => v === "true" ? "شغال" : "مقفول")}
-    ${d.set.sound ? `<p class="small">نوع الصوت (دوس عشان تسمعه)</p>
-    <div class="chips">${Object.entries(SOUNDS).map(([k, x]) => `<button class="chip ${d.set.tone === k ? "on" : ""}" data-act="pickTone" data-v="${k}">${x.name}</button>`).join("")}</div>
-    <p class="small" style="display:flex;justify-content:space-between"><span>مستوى الصوت</span><b id="volLbl" class="pur">${d.set.vol}%</b></p>
-    <div style="display:flex;align-items:center;gap:10px"><span>🔈</span><input type="range" id="vol" min="0" max="100" step="5" value="${d.set.vol}" style="flex:1;accent-color:var(--purple);height:32px"><span>🔊</span></div>
-    <p class="small">الصوت يفضل يرن لحد ما تدوس</p>${chips(["10", "30", "60"], String(d.set.ring || 30), "set:ring", v => v + " ثانية")}
-    <p class="small">اهتزاز مع الصوت (أندرويد)</p>${chips(["true", "false"], String(d.set.vibrate), "setB:vibrate", v => v === "true" ? "شغال" : "مقفول")}
-    <button class="btn ghost" data-act="testSound" style="margin-top:6px">▶️ جرّب الصوت</button>` : ""}
+    <h2>🎨 الألوان</h2>
+    <div class="card"><div class="sws">${THEMES.map(([k, c]) => `<button class="swatch ${d.set.theme === k ? "on" : ""}" data-act="theme" data-v="${k}" style="background:${c};${k === "light" ? "box-shadow:inset 0 0 0 1px #ccc" : ""}" aria-label="${THEME_AR[k]}"></button>`).join("")}</div></div>
+    <h2>⏱ المذاكرة والراحة</h2>
+    <div class="card set">
+      ${sblk("🎯 هدفك كل يوم", chips([60, 120, 180, 240, 300, 360], d.goal, "setGoal", fmtMins))}
+      ${sblk("☕️ الراحة القصيرة", chips([3, 5, 7, 10], d.set.brk, "set:brk", v => v + " د"))}
+      ${sblk("🛋 الراحة الطويلة", chips([10, 15, 20, 30], d.set.longBrk, "set:longBrk", v => v + " د") + `<p class="small" style="margin:12px 0 0">بتيجي بعد كام جلسة؟</p>` + chips([3, 4, 5], d.set.longEvery, "set:longEvery", v => v + " جلسات"))}
+    </div>
+    <h2>🔔 صوت آخر الجلسة</h2>
+    <div class="card set">
+      ${srow("صوت لما الوقت يخلص", "", tog("setB:sound", d.set.sound))}
+      ${d.set.sound ? `${sblk(`نوع الصوت <span class="small">(دوس عشان تسمعه)</span>`, `<div class="chips">${Object.entries(SOUNDS).map(([k, x]) => `<button class="chip ${d.set.tone === k ? "on" : ""}" data-act="pickTone" data-v="${k}">${x.name}</button>`).join("")}</div>${slider("vol", "volLbl", d.set.vol)}`)}
+      ${sblk("يفضل يرن لحد ما تدوس", chips(["10", "30", "60"], String(d.set.ring || 30), "set:ring", v => v + " ثانية"))}
+      ${srow("📳 اهتزاز مع الصوت", "على أندرويد بس", tog("setB:vibrate", d.set.vibrate))}
+      ${sblk("", `<button class="sbtn" data-act="testSound">▶️ جرّب الصوت</button>`)}` : ""}
+    </div>
     <h2>🎧 صوت في الخلفية وانت بتذاكر</h2>
-    <div class="chips">${Object.entries(AMB).map(([k, n]) => `<button class="chip ${d.set.amb === k ? "on" : ""}" data-act="ambPick" data-v="${k}">${n}</button>`).join("")}</div>
-    <p class="small" style="display:flex;justify-content:space-between"><span>مستواه</span><b id="ambLbl" class="pur">${d.set.ambVol}%</b></p>
-    <div style="display:flex;align-items:center;gap:10px"><span>🔈</span><input type="range" id="ambVol" min="0" max="100" step="5" value="${d.set.ambVol}" style="flex:1;accent-color:var(--purple);height:32px"><span>🔊</span></div>
-    <button class="btn ghost" data-act="ambTest" style="margin-top:6px">${amb && phase() !== "study" ? "⏹ وقّف التجربة" : "▶️ جرّب 10 ثواني"}</button>
-    <h2>🕌 مواقيت الصلاة</h2>${chips(["true", "false"], String(d.set.prayer), "setB:prayer", v => v === "true" ? "شغالة" : "مقفولة")}
-    ${d.set.prayer ? `<p class="small">التطبيق هينبّهك لو الصلاة جاية في نص الجلسة، ويقولك وقت الأذان.</p>
-    <div class="chips">${Object.entries(CITIES).map(([k, c]) => `<button class="chip ${d.set.city === k ? "on" : ""}" data-act="city" data-v="${k}">${c[0]}</button>`).join("")}<button class="chip ${d.set.city === "gps" ? "on" : ""}" data-act="gps">📍 موقعي</button></div>
-    <div class="card">${PRAYERS.map(([k, n]) => { const o = (d.set.pOff || {})[k] || 0;
-      return `<div class="line" style="align-items:center"><span>${n}</span><span style="display:flex;align-items:center;gap:8px">
+    <div class="card set">${sblk("", `<div class="chips" style="margin:0">${Object.entries(AMB).map(([k, n]) => `<button class="chip ${d.set.amb === k ? "on" : ""}" data-act="ambPick" data-v="${k}">${n}</button>`).join("")}</div>
+      ${slider("ambVol", "ambLbl", d.set.ambVol)}
+      <button class="sbtn" style="margin-top:10px" data-act="ambTest">${amb && phase() !== "study" ? "⏹ وقّف التجربة" : "▶️ جرّب 10 ثواني"}</button>`)}</div>
+    <h2>🕌 مواقيت الصلاة</h2>
+    <div class="card set">
+      ${srow("تنبيه الصلاة", "هينبّهك لو الصلاة جاية في نص الجلسة، ويقولك وقت الأذان", tog("setB:prayer", d.set.prayer))}
+      ${d.set.prayer ? `${sblk("المدينة", `<div style="display:flex;gap:8px;margin-top:10px"><select class="input" id="citySel" style="margin:0;flex:1">${Object.entries(CITIES).map(([k, c]) => `<option value="${k}" ${d.set.city === k ? "selected" : ""}>${c[0]}</option>`).join("")}${d.set.city === "gps" ? `<option value="gps" selected>📍 موقعي</option>` : ""}</select><button class="sbtn" data-act="gps">📍 موقعي</button></div>`)}
+      <div class="sblk" style="padding:4px 0">${PRAYERS.map(([k, n]) => { const o = (d.set.pOff || {})[k] || 0;
+        return `<div class="line" style="align-items:center"><span>${n}</span><span style="display:flex;align-items:center;gap:8px">
         <button class="sbtn" style="padding:6px 12px" data-act="pOff" data-v="${k}|1" aria-label="أخّر دقيقة">+</button>
         <b style="min-width:78px;text-align:center">${fmtTime(pt[k])}${o ? `<br><span class="tiny" style="color:var(--orange)">${o > 0 ? "أخّرته " + o : "قدّمته " + (-o)} د</span>` : ""}</b>
         <button class="sbtn" style="padding:6px 12px" data-act="pOff" data-v="${k}|-1" aria-label="قدّم دقيقة">−</button></span></div>`; }).join("")}</div>
-    <p class="tiny">حسب الهيئة المصرية العامة للمساحة. لو وقت صلاة مختلف عن الجامع اللي جنبك، ظبطه بـ + و −.</p>
-    ${Object.values(d.set.pOff || {}).some(x => x) ? `<button class="sbtn" data-act="pOffReset">↩️ رجّع المواعيد الأصلية</button>` : ""}` : ""}
-    ${pushOK() ? `<h2>🔔 إشعار والتطبيق مقفول</h2>
-    <p class="small" style="margin:0 0 4px">هيوصلك إشعار لما الجلسة أو الراحة تخلص، حتى لو قفلت ذاكِر أو الشاشة.</p>
-    ${chips(["true", "false"], String(!!d.set.push), "push", v => v === "true" ? "شغالة" : "مقفولة")}
-    <h2>⏰ تذكير يومي</h2>
-    <p class="small" style="margin:0 0 4px">هبعتلك إشعار في الميعاد ده لو لسه ماذاكرتش النهارده، أو لو عندك مراجعات أو كروت مستنياك.</p>
-    ${chips(["true", "false"], String(!!(d.set.remind && d.set.push)), "remind", v => v === "true" ? "شغال" : "مقفول")}
-    ${d.set.remind && d.set.push ? `<div style="display:flex;align-items:center;gap:10px"><span>الساعة</span><input class="input" type="time" id="remTime" value="${esc(d.set.remTime || "20:00")}" style="flex:1;direction:ltr;text-align:center"></div>` : ""}` : ""}
-    <h2>👀 راحة العين كل 20 دقيقة</h2>${chips(["true", "false"], String(d.set.eye), "setB:eye", v => v === "true" ? "شغالة" : "مقفولة")}
-    <h2>💡 الشاشة تفضل منورة وانت بتذاكر</h2>${chips(["true", "false"], String(d.set.awake), "setB:awake", v => v === "true" ? "شغال" : "مقفول")}
-    <p class="tiny">في الآيفون: لو زرار الصامت (اللي على جنب) مفتوح، الصوت ممكن مايطلعش. ولو الشاشة قفلت، الصوت مش هيشتغل لحد ما تفتحها.</p>
-    <button class="btn ghost" data-act="obReplay">👋 شوف شاشة الترحيب تاني</button>
-    <button class="btn danger" data-act="resetAsk">🗑 إعادة تعيين</button>
+      ${sblk("", `<p class="tiny" style="margin:0">حسب الهيئة المصرية العامة للمساحة. لو وقت صلاة مختلف عن الجامع اللي جنبك، ظبطه بـ + و −.</p>${Object.values(d.set.pOff || {}).some(x => x) ? `<button class="sbtn" style="margin-top:10px" data-act="pOffReset">↩️ رجّع المواعيد الأصلية</button>` : ""}`)}` : ""}
+    </div>
+    <h2>📲 التنبيهات والشاشة</h2>
+    <div class="card set">
+      ${pushOK() ? `${srow("إشعار والتطبيق مقفول", "لما الجلسة أو الراحة تخلص، حتى لو قفلت ذاكِر أو الشاشة", tog("push", !!d.set.push))}
+      ${srow("⏰ تذكير يومي", "لو لسه ماذاكرتش النهارده، أو عندك مراجعات أو كروت مستنياك", tog("remind", rem))}
+      ${rem ? srow("ميعاد التذكير", "", `<input class="input" type="time" id="remTime" value="${esc(d.set.remTime || "20:00")}" style="margin:0;width:130px;direction:ltr;text-align:center">`) : ""}` : ""}
+      ${srow("👀 راحة العين كل 20 دقيقة", "", tog("setB:eye", d.set.eye))}
+      ${srow("💡 الشاشة تفضل منورة", "وانت بتذاكر", tog("setB:awake", d.set.awake))}
+    </div>
+    <p class="tiny" style="margin:10px 4px 0">في الآيفون: لو زرار الصامت (اللي على جنب) مفتوح، الصوت ممكن مايطلعش. ولو الشاشة قفلت، الصوت مش هيشتغل لحد ما تفتحها.</p>
+    <div class="duo" style="margin-top:22px"><button class="btn ghost" data-act="obReplay">👋 شاشة الترحيب</button><button class="btn danger" data-act="resetAsk">🗑 إعادة تعيين</button></div>
     ${contactCard()}
     <p class="tiny" style="text-align:center;margin-top:16px">ذاكِر · © 2026 ${CONTACT.name} · جميع الحقوق محفوظة</p>`;
 }
+document.addEventListener("change", e => { if (e.target.id === "citySel" && e.target.value !== "gps") { d.set.city = e.target.value; save(); render(); } });
 
 // ---------- أوضة المذاكرة مع صحابك ----------
 // شغالة على سيرفر MQTT عام ومجاني (من غير حساب). كل أوضة ليها كود عشوائي:
@@ -1305,9 +1331,9 @@ function viewRoom(now) {
       <p class="tiny" style="margin-top:12px">الأوضة شغالة على سيرفر مجاني عام، فاكتب اسمك الأول بس ومتكتبش أي حاجة خاصة.</p>`;
   }
   const T = room && room.t, p = rPhase(T, now), mine = !!(d.cur && T && d.cur.room === d.room.id && d.cur.rs === tid(T)), solo = d.cur && !d.cur.done && !mine;
-  const ps = roomPeople(), meP = presence(), here = ps.filter(x => !x.off).length + 1;
+  const ps = roomPeople(), meP = presence(), here = ps.filter(x => !x.off).length + 1, alone = !!(room && room.up) && !ps.length && leagueRows().length < 2;
   let ringH;
-  if (p === "idle") ringH = ring(230, 0, "--purple", "👥", "مستنيين حد يبدأ");
+  if (p === "idle") ringH = ring(190, 0, "--purple", "👥", "مستنيين حد يبدأ");
   else { const { left, tot } = roomLeft(T, now); ringH = ring(250, left / tot, p === "paused" ? "--orange" : p === "study" ? "--purple" : "--green", fmtClock(left), p === "paused" ? "⏸ واقفين مؤقتًا" : p === "study" ? "فاضل على الراحة" : "☕️ راحة", "rg", mine && p !== "break" ? ringTree(now) : ""); }
   const row = (x, self) => `<div class="line" style="align-items:center;gap:8px"><span style="flex:1;min-width:0"><b>${bt(x.n)}</b>${self ? ` <span class="tiny">(إنت)</span>` : ""}<br><span class="small ${x.col || ""}">${x.ic} ${x.lb}${x.s ? " · " + bt(x.s) : ""}</span></span><b class="small" style="color:var(--text2)">${fmtMins(x.today || 0)}</b>${self || x.off ? "" : x.hid && x.ph !== "idle" ? `<button class="pbtn hot" data-act="rx" data-v="${esc(x.k)}">👉 نكزة</button>` : `<button class="pbtn" data-act="rx" data-v="${esc(x.k)}">👋</button>`}</div>`;
   const selfP = { ...meP, ic: meP.ph === "idle" ? "🟢" : meP.ph === "paused" ? "⏸" : meP.ph === "break" ? "☕️" : "📖", lb: meP.ph === "idle" ? "موجود" : meP.ph === "paused" ? "واقف شوية" : meP.ph === "break" ? "في الراحة" : meP.ph === "solo" ? "بيذاكر لوحده" : "بيذاكر", col: meP.ph === "study" || meP.ph === "solo" ? "green" : "" };
@@ -1320,19 +1346,22 @@ function viewRoom(now) {
         ? `${p === "paused" ? `<button class="btn" data-act="resume">▶️  كمّلوا</button>` : `<button class="btn" data-act="pause">⏸  إيقاف مؤقت للكل</button>`}<button class="btn ghost" data-act="stopAsk">⏹  وقّف الجلسة</button>`
         : solo ? `<p class="muted" style="text-align:center">إنت في جلسة لوحدك دلوقتي، خلّصها وادخل معاهم الجلسة الجاية.</p>`
         : `<button class="btn" data-act="roomRejoin">🚪 ادخل الجلسة معاهم</button>`)
-      : `<h2>⏱ المدة</h2>${chips([25, 50], rmDur, "rmDur", v => v + " دقيقة")}
-        <h2>📘 هتذاكر إيه؟</h2><input class="input" id="rSubj" placeholder="اسم المادة (اختياري)" value="${esc(d.room.subj || "")}">
+      : `<div class="card set">${sblk("⏱ المدة", chips([25, 50], rmDur, "rmDur", v => v + " دقيقة"))}
+        ${sblk("📘 هتذاكر إيه؟", `<input class="input" id="rSubj" placeholder="اسم المادة (اختياري)" value="${esc(d.room.subj || "")}" style="margin:10px 0 0">`)}</div>
         <button class="btn big" data-act="roomStart">▶️  ابدأوا مع بعض</button>
         ${p === "break" ? `<p class="small" style="text-align:center">لما الراحة تخلص، أي حد يقدر يبدأ الجلسة الجاية.</p>` : ""}`}
     <h2>👀 مين في الأوضة</h2>
     <div class="card">${row(selfP, true)}${ps.map(x => row(x)).join("")}</div>
-    ${ps.length ? `<p class="tiny" style="margin-top:8px">دوس 👋 جنب صاحبك تبعتله تشجيع يظهر عنده على طول${togetherN() ? ` · 📚 ذاكرتوا مع بعض ${nSess(togetherN())}` : ""}</p>` : `<p class="small" style="margin-top:8px">لسه محدش دخل، ابعتلهم اللينك 👇</p>`}
-    ${goalCard(now)}
+    ${ps.length ? `<p class="tiny" style="margin-top:8px">دوس 👋 جنب صاحبك تبعتله تشجيع يظهر عنده على طول${togetherN() ? ` · 📚 ذاكرتوا مع بعض ${nSess(togetherN())}` : ""}</p>` : ""}
+    ${alone ? `<div class="card" style="text-align:center"><div style="font-size:34px">💌</div><b>لسه محدش من صحابك دخل</b>
+      <p class="small" style="margin:6px 0 0">ابعتلهم اللينك، وأول ما حد يدخل هيظهرلكم هنا الهدف المشترك وتحدي النهارده ودوري الأسبوع.</p>
+      <button class="btn" data-act="roomShare">🔗 ابعت اللينك لصحابك</button></div>`
+    : `${goalCard(now)}
     ${challengeCard()}
     ${leagueCard()}
-    <button class="btn" data-act="roomShare">🔗 ابعت اللينك لصحابك</button>
-    <button class="btn ghost" data-act="roomLeaveAsk">🚪 اخرج من الأوضة</button>
-    <p class="tiny" style="margin-top:12px">لما حد يبدأ أو يوقّف، ده بيحصل عند الكل. الأوضة على سيرفر مجاني عام، فمتكتبش أي حاجة خاصة.</p>`;
+    <button class="btn" data-act="roomShare">🔗 ابعت اللينك لصحابك</button>`}
+    <p class="tiny" style="margin-top:14px">لما حد يبدأ أو يوقّف، ده بيحصل عند الكل. الأوضة على سيرفر مجاني عام، فمتكتبش أي حاجة خاصة.</p>
+    <button class="more" style="color:var(--red)" data-act="roomLeaveAsk">🚪 اخرج من الأوضة</button>`;
 }
 
 // ---------- شجرة التركيز: رسم الشجر والجنينة ----------
@@ -1435,7 +1464,7 @@ function wkMins(off = 0, now = Date.now()) {
   const a = weekStart(now, off), b = weekStart(now, off + 1);
   return d.sessions.filter(x => x.start >= a && x.start < b).reduce((s, x) => s + x.mins, 0) + (off === 0 ? liveMins(dayKey(now), now) : 0);
 }
-const treeWord = n => n === 1 ? "شجرة" : n === 2 ? "شجرتين" : n <= 10 ? n + " شجرات" : n + " شجرة";
+const treeWord = n => n === 1 ? "شجرة واحدة" : n === 2 ? "شجرتين" : n <= 10 ? n + " شجرات" : n + " شجرة";
 const shortD = t => new Date(t).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" });
 
 // ---------- الجنينة ----------
@@ -1605,7 +1634,7 @@ function challengeCard() {
     ${ch ? `<p class="small orange" style="margin:0 0 6px">⚔️ ${ch.by === me() ? "إنت بدأت" : bt(ch.n) + " بدأ"} التحدي الساعة ${fmtTime(ch.at)}</p>` : ""}
     ${td.map((r, i) => `<div class="line"><span>${i === 0 && r.td ? "👑 " : ""}<b>${bt(r.n)}</b>${r.me ? ` <span class="tiny">(إنت)</span>` : ""}</span><b>${fmtMins(r.td)}</b></div>`).join("")}
     <p style="margin:10px 0 0;font-weight:700">${msg}</p>
-    <button class="btn" data-act="challenge">⚔️ تحدّى صحابك</button></div>`;
+    <button class="sbtn" style="margin-top:12px;width:100%;padding:11px;font-weight:700" data-act="challenge">⚔️ تحدّى صحابك</button></div>`;
 }
 function myRank() {
   const rows = leagueRows(); if (rows.length < 2) return null;
@@ -1871,14 +1900,15 @@ let st = { mins: 25 };
 function startSheet(pre) {
   const sg = suggestion(), subj = pre || (sg ? sg.subject : (d.subjects[0] || ""));
   st = { mins: 25 };
-  openSheet(`<h2 style="margin-top:0">⏱ المدة</h2>${chips([25, 50], 25, "pickMins", v => v + " دقيقة")}
-    <input class="input" id="customMins" inputmode="numeric" placeholder="أو اكتب مدة تانية (5–120)">
-    <div id="prayWarn"></div>
-    <h2>📘 بتذاكر إيه؟</h2>
+  openSheet(`<h1>📖 جلسة جديدة</h1>
+    <h2 style="margin-top:18px">📘 بتذاكر إيه؟</h2>
     ${sg ? `<p class="small orange" style="margin:0">💡 المقترح: ${bt(sg.subject)} (امتحانها ${examLabel(sg.date)})</p>` : ""}
     <input class="input" id="subj" placeholder="اسم المادة (اختياري)" value="${esc(subj)}">
     ${chips(d.subjects.slice(0, 6), subj, "pickSubj")}
-    <h2>✅ هتخلّص إيه؟ (اختياري)</h2>
+    <h2>⏱ المدة</h2>${chips([25, 50], 25, "pickMins", v => v + " دقيقة")}
+    <input class="input" id="customMins" inputmode="numeric" placeholder="أو اكتب مدة تانية (5–120)">
+    <div id="prayWarn"></div>
+    <h2>✅ هتخلّص إيه؟ <span class="small">(اختياري)</span></h2>
     <textarea class="input" id="tasks" placeholder="مثلاً: شابتر 3 صفحة 40-55، حل 5 مسائل"></textarea>
     <h2>🎧 صوت في الخلفية</h2>
     <div class="chips">${Object.entries(AMB).map(([k, n]) => `<button class="chip ${d.set.amb === k ? "on" : ""}" data-act="ambPick" data-v="${k}">${n}</button>`).join("")}</div>
