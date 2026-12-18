@@ -58,6 +58,8 @@ h2+.card,h2+.seg+.card{margin-top:0}
 .btn.ok{background:#14532d;color:#bbf7d0}
 [data-th=light] .btn.danger{background:#fdecee}
 [data-th=light] .btn.ok{background:#dcf5e6;color:#14532d}
+[data-th=light] .tog:not(.on){background:#d6d0e4}
+.tog:not(.on){box-shadow:inset 0 0 0 1px #00000014}
 .tog{position:relative;width:50px;height:30px;border-radius:15px;border:0;padding:0;background:var(--line);cursor:pointer;flex-shrink:0;transition:background .2s}
 .tog i{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:right .2s}
 .tog.on{background:var(--deep)}.tog.on i{right:23px}
@@ -859,7 +861,7 @@ function viewExams() {
     <div class="card" style="margin-top:16px"><b>➕ امتحان جديد</b>
       <input class="input" id="exSubj" placeholder="اسم المادة" list="subjList">
       <datalist id="subjList">${d.subjects.map(s => `<option value="${esc(s)}">`).join("")}</datalist>
-      <input class="input" id="exDate" type="date" min="${min}">
+      <label class="tiny muted" for="exDate" style="display:block;margin:2px 4px 4px">📆 ميعاد الامتحان</label><input class="input" id="exDate" type="date" min="${min}">
       <input class="input" id="exTotal" inputmode="numeric" placeholder="عدد الشباتر أو المحاضرات (اختياري)">
       ${chips(["شابتر", "محاضرة", "صفحة", "درس"], exUnit, "exUnit")}
       <button class="btn" data-act="addExam">✓ ضيف</button></div>`;
@@ -884,8 +886,8 @@ function viewReviews() {
         return `<h2>${bt(s)} (${l.length})</h2>${l.map(c => `<div class="card item" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><div style="font-weight:700">${bt(c.q)}</div><div class="s">صندوق ${c.box + 1} من ${CARD_INT.length} · ${c.next < startOfDay(Date.now()) + DAY ? "عليك النهارده" : examLabel(c.next)}</div></div><div style="display:flex;gap:6px;flex-shrink:0"><button class="sbtn" data-act="cardEdit" data-v="${c.id}" aria-label="عدّل">✏️</button><button class="sbtn" data-act="cardDel" data-v="${c.id}" aria-label="امسح">🗑</button></div></div>`).join("")}`; }).join("")}`;
   }
   const due = dueReviews(), later = d.reviews.filter(r => !due.includes(r)).sort((a, b) => a.next - b.next);
-  const item = (r, isDue) => `<div class="card item"><div class="t">${isDue ? "🔴" : "⏳"} ${bt(r.topic)}</div>
-    <div class="s">${isDue ? "عليك مراجعته النهارده" : examLabel(r.next)} · المرحلة ${r.stage + 1} من ${STEPS.length}</div>
+  const item = (r, isDue) => `<div class="card item"><div class="t">${isDue ? "📌" : "⏳"} ${bt(r.topic)}</div>
+    <div class="s">${isDue ? "وقت مراجعته النهارده" : examLabel(r.next)} · المرحلة ${r.stage + 1} من ${STEPS.length}</div>
     <div class="acts">${isDue ? `<button class="sbtn" data-act="revDone" data-v="${r.id}">✅ راجعته</button>` : ""}
       ${isDue ? `<button class="sbtn" data-act="revLater" data-v="${r.id}">⏭ بكرة</button>` : ""}
       <button class="sbtn" data-act="revDel" data-v="${r.id}">🗑</button></div></div>`;
@@ -931,7 +933,7 @@ function viewSettings() {
     </div>
     <h2>🔔 صوت آخر الجلسة</h2>
     <div class="card set">
-      ${srow("صوت لما الوقت يخلص", "", tog("setB:sound", d.set.sound))}
+      ${srow("🔔 صوت لما الوقت يخلص", "", tog("setB:sound", d.set.sound))}
       ${d.set.sound ? `${sblk(`نوع الصوت <span class="small">(دوس عشان تسمعه)</span>`, `<div class="chips">${Object.entries(SOUNDS).map(([k, x]) => `<button class="chip ${d.set.tone === k ? "on" : ""}" data-act="pickTone" data-v="${k}">${x.name}</button>`).join("")}</div>${slider("vol", "volLbl", d.set.vol)}`)}
       ${sblk("يفضل يرن لحد ما تدوس", chips(["10", "30", "60"], String(d.set.ring || 30), "set:ring", v => v + " ثانية"))}
       ${srow("📳 اهتزاز مع الصوت", "على أندرويد بس", tog("setB:vibrate", d.set.vibrate))}
@@ -943,7 +945,7 @@ function viewSettings() {
       <button class="sbtn" style="margin-top:10px" data-act="ambTest">${amb && phase() !== "study" ? "⏹ وقّف التجربة" : "▶️ جرّب 10 ثواني"}</button>`)}</div>
     <h2>🕌 مواقيت الصلاة</h2>
     <div class="card set">
-      ${srow("تنبيه الصلاة", "هينبّهك لو الصلاة جاية في نص الجلسة، ويقولك وقت الأذان", tog("setB:prayer", d.set.prayer))}
+      ${srow("🕌 تنبيه الصلاة", "هينبّهك لو الصلاة جاية في نص الجلسة، ويقولك وقت الأذان", tog("setB:prayer", d.set.prayer))}
       ${d.set.prayer ? `${sblk("المدينة", `<div style="display:flex;gap:8px;margin-top:10px"><select class="input" id="citySel" style="margin:0;flex:1">${Object.entries(CITIES).map(([k, c]) => `<option value="${k}" ${d.set.city === k ? "selected" : ""}>${c[0]}</option>`).join("")}${d.set.city === "gps" ? `<option value="gps" selected>📍 موقعي</option>` : ""}</select><button class="sbtn" data-act="gps">📍 موقعي</button></div>`)}
       <div class="sblk" style="padding:4px 0">${PRAYERS.map(([k, n]) => { const o = (d.set.pOff || {})[k] || 0;
         return `<div class="line" style="align-items:center"><span>${n}</span><span style="display:flex;align-items:center;gap:8px">
@@ -954,9 +956,9 @@ function viewSettings() {
     </div>
     <h2>📲 التنبيهات والشاشة</h2>
     <div class="card set">
-      ${pushOK() ? `${srow("إشعار والتطبيق مقفول", "لما الجلسة أو الراحة تخلص، حتى لو قفلت ذاكِر أو الشاشة", tog("push", !!d.set.push))}
+      ${pushOK() ? `${srow("📲 إشعار والتطبيق مقفول", "لما الجلسة أو الراحة تخلص، حتى لو قفلت ذاكِر أو الشاشة", tog("push", !!d.set.push))}
       ${srow("⏰ تذكير يومي", "لو لسه ماذاكرتش النهارده، أو عندك مراجعات أو كروت مستنياك", tog("remind", rem))}
-      ${rem ? srow("ميعاد التذكير", "", `<input class="input" type="time" id="remTime" value="${esc(d.set.remTime || "20:00")}" style="margin:0;width:130px;direction:ltr;text-align:center">`) : ""}` : ""}
+      ${rem ? srow("🕗 ميعاد التذكير", "", `<input class="input" type="time" id="remTime" value="${esc(d.set.remTime || "20:00")}" style="margin:0;width:130px;direction:ltr;text-align:center">`) : ""}` : ""}
       ${srow("👀 راحة العين كل 20 دقيقة", "", tog("setB:eye", d.set.eye))}
       ${srow("💡 الشاشة تفضل منورة", "وانت بتذاكر", tog("setB:awake", d.set.awake))}
     </div>
@@ -1331,7 +1333,7 @@ function viewRoom(now) {
       <p class="tiny" style="margin-top:12px">الأوضة شغالة على سيرفر مجاني عام، فاكتب اسمك الأول بس ومتكتبش أي حاجة خاصة.</p>`;
   }
   const T = room && room.t, p = rPhase(T, now), mine = !!(d.cur && T && d.cur.room === d.room.id && d.cur.rs === tid(T)), solo = d.cur && !d.cur.done && !mine;
-  const ps = roomPeople(), meP = presence(), here = ps.filter(x => !x.off).length + 1, alone = !!(room && room.up) && !ps.length && leagueRows().length < 2;
+  const ps = roomPeople(), meP = presence(), here = ps.filter(x => !x.off).length + 1, alone = !ps.length && leagueRows().length < 2;
   let ringH;
   if (p === "idle") ringH = ring(190, 0, "--purple", "👥", "مستنيين حد يبدأ");
   else { const { left, tot } = roomLeft(T, now); ringH = ring(250, left / tot, p === "paused" ? "--orange" : p === "study" ? "--purple" : "--green", fmtClock(left), p === "paused" ? "⏸ واقفين مؤقتًا" : p === "study" ? "فاضل على الراحة" : "☕️ راحة", "rg", mine && p !== "break" ? ringTree(now) : ""); }
