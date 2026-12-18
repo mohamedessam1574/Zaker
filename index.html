@@ -210,6 +210,15 @@ nav button .dot{position:absolute;top:2px;left:calc(50% - 16px);width:8px;height
 /* قصاقيص الاحتفال */
 .cf{position:absolute;top:-20px;width:10px;height:14px;border-radius:2px;animation:cf 2.2s cubic-bezier(.2,.6,.4,1) forwards;z-index:2}
 @keyframes cf{to{transform:translateY(105vh) rotate(720deg);opacity:.8}}
+/* ===== طلب بدء الجلسة ===== */
+.inv{text-align:center}
+.inv .ib{font-size:58px;line-height:1;margin:4px 0 6px;animation:ibp 1.2s ease-in-out infinite}
+@keyframes ibp{50%{transform:scale(1.08)}}
+.inv .cd{font-size:13px;color:var(--muted);margin:8px 0 2px}
+.inv .cdb{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:6px 0 12px}
+.inv .cdb i{display:block;height:100%;background:var(--purple);transition:width .25s linear}
+.inv .who{display:flex;flex-direction:column;gap:6px;margin:12px 0;text-align:right}
+.inv .who div{display:flex;justify-content:space-between;align-items:center;background:var(--card2);border-radius:12px;padding:10px 12px;font-size:14px}
 /* ===== الأوضة اللايف ===== */
 #cfl{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}
 .rxf{position:fixed;left:50%;bottom:24%;font-size:86px;z-index:71;pointer-events:none;animation:rxf 1.9s cubic-bezier(.2,.7,.3,1) forwards}
@@ -293,7 +302,8 @@ nav button .dot{position:absolute;top:2px;left:calc(50% - 16px);width:8px;height
 // =============================================
 //  ذاكِر — نسخة الويب (PWA)
 // =============================================
-const KEY = "zaker_web_v1", DAY = 86400000;
+const KEY = location.hash.startsWith("#inv") ? "zk_inv7" : "zaker_web_v1", DAY = 86400000;
+if (location.hash.startsWith("#inv") && !localStorage.getItem("zk_inv7")) localStorage.setItem("zk_inv7", JSON.stringify({ onboarded: true, newV: 8, sessions: [], subjects: [], exams: [], reviews: [], cards: [], badges: [], set: { myName: "محمد", brk: 5 }, room: { id: "demo1", subj: "" } }));
 const DEF = { cur: null, sessions: [], subjects: [], exams: [], reviews: [], cards: [], badges: [], goal: 180, revDone: 0, cardsDone: 0, lvl: 0,
   set: { brk: 5, longBrk: 15, longEvery: 4, eye: true, awake: true, sound: true, tone: "bell", vol: 70, vibrate: true, ring: 30,
          amb: "off", ambVol: 50, theme: "purple", prayer: true, city: "cairo", lat: null, lng: null, pOff: { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
@@ -581,13 +591,13 @@ async function enablePush() {
     if (perm !== "granted") { toast("لازم تسمح بالإشعارات من إعدادات الموبايل"); return; }
     toast("بجهّز الإشعارات…");
     const sub = await pushSub(true);
-    d.set.push = true; d.deviceId = d.deviceId || uid(); d.pushSub = sub.toJSON(); save(); render();
+    d.set.push = true; d.deviceId = d.deviceId || uid(); d.pushSub = sub.toJSON(); save(); render(); pushPub();
     const r = await (await fetch(PUSH_URL + "/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sub }) })).json();
     toast(r.ok ? "✅ الإشعارات اشتغلت! هيوصلك إشعار تجربة دلوقتي" : "⚠️ حصلت مشكلة في السيرفر، جرّب تاني");
   } catch (e) { toast("⚠️ ماقدرتش أشغّل الإشعارات، جرّب تاني"); }
 }
 async function disablePush() {
-  d.set.push = false; save(); render(); await syncReminder(true);
+  d.set.push = false; save(); render(); pushPub(); await syncReminder(true);
   try { const sub = await pushSub(false); if (sub) await sub.unsubscribe(); } catch (e) {}
 }
 // بنبعت الطلب "بسيط" (text/plain) عشان مايحتاجش طلب تمهيدي، فيلحق يوصل حتى لو خرجت من التطبيق بسرعة
@@ -977,6 +987,9 @@ document.addEventListener("change", e => { if (e.target.id === "citySel" && e.ta
 //  zaker-room/v1/<كود>/q/<واحد> = ظبط الساعة بين الموبايلات (عشان الكل يشوف نفس الثانية)
 //  zaker-room/v1/<كود>/r/<واحد> = تشجيع ونكزات
 //  zaker-room/v1/<كود>/g        = هدف الأوضة اليومي والسلسلة (متخزن على السيرفر)
+//  zaker-room/v1/<كود>/i        = طلب بدء جلسة (مين عايز يبدأ، متخزن لحد ما يخلص)
+//  zaker-room/v1/<كود>/a/<واحد> = الرد على الطلب (موافق / مش دلوقتي)
+//  zaker-room/v1/<كود>/p/<واحد> = اشتراك الإشعارات بتاعه، عشان طلب البدء يوصله والتطبيق مقفول
 const ROOM_SERVERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
 const RT = id => "zaker-room/v1/" + id;
 let mq = null, room = null, pendingJoin = null, rmDur = 25, roomLastPh = null;
@@ -1035,11 +1048,11 @@ function roomPresence() { if (mq && mq.up && room) { mq.pub(RT(room.id) + "/m/" 
 function roomConnect() {
   if (!d.room || mq) return;
   const id = d.room.id, base = RT(id), mid = me();
-  room = { id, t: null, tw: null, m: {}, ck: {}, g: null, up: false, upAt: 0, lastP: 0 };
+  room = { id, t: null, tw: null, m: {}, ck: {}, ps: {}, i: null, g: null, up: false, upAt: 0, lastP: 0 };
   mq = mqttClient(ROOM_SERVERS, {
     id: () => "zk" + mid.slice(-8) + Math.random().toString(36).slice(2, 7),
     will: () => ({ topic: base + "/m/" + mid, payload: JSON.stringify({ ...presence(), off: 1 }) }),
-    onUp() { room.up = true; room.upAt = Date.now(); [base + "/t", base + "/m/+", base + "/c", base + "/g", base + "/q/" + mid, base + "/r/" + mid].forEach(x => mq.sub(x)); roomPresence(); roomRender(); },
+    onUp() { room.up = true; room.upAt = Date.now(); [base + "/t", base + "/m/+", base + "/c", base + "/g", base + "/i", base + "/p/+", base + "/a/" + mid, base + "/q/" + mid, base + "/r/" + mid].forEach(x => mq.sub(x)); roomPresence(); pushPub(); roomRender(); },
     onDown() { if (room) room.up = false; roomRender(); },
     onMsg(t, s) {
       if (!room || !t.startsWith(base + "/")) return;
@@ -1048,6 +1061,9 @@ function roomConnect() {
       if (t === base + "/q/" + mid) return ckMsg(v);
       if (t === base + "/r/" + mid) return rxGot(v);
       if (t === base + "/g") { goalGot(v); return; }
+      if (t === base + "/i") { room.i = v; invGot(); roomRender(); return; }
+      if (t === base + "/a/" + mid) { ansGot(v); return; }
+      if (t.startsWith(base + "/p/")) { const k = t.slice(base.length + 3); if (k !== mid) { if (v && v.sub) room.ps[k] = v.sub; else delete room.ps[k]; } return; }
       if (t === base + "/c") { room.c = v; if (v && v.dk === startOfDay(Date.now()) && v.by !== mid && d.room && d.room.chSeen !== v.at) { d.room.chSeen = v.at; save(); toast("⚔️ " + (v.n || "صاحبك") + " بيتحداك: مين يذاكر أكتر النهارده؟", 6000); } roomRender(); return; }
       if (!t.startsWith(base + "/m/")) return;
       const k = t.slice(base.length + 3); if (!k || k === mid) return;
@@ -1215,11 +1231,130 @@ function roomSet(T) {
   T.v = Math.max(Date.now(), ((room.tw && room.tw.v) || 0) + 1); T.by = d.set.myName || ""; T.bid = me(); T.sid = T.sid || uid();
   room.t = room.tw = T; mq.pub(RT(room.id) + "/t", JSON.stringify(T), true); roomApply(); roomRender(); return true;
 }
-function roomStart(mins) {
+function roomStart(mins, invId) {
   if (d.cur && !d.cur.done && !inRoomSession()) return toast("إنت في جلسة لوحدك، خلّصها أو وقّفها الأول");
   const sj = $("rSubj"); if (sj && d.room) { d.room.subj = sj.value.trim(); save(); }
   if (d.room) delete d.room.skip;
-  const now = Date.now(); roomSet({ st: "study", start: now, end: now + mins * 60000, mins, brk: d.set.brk, pausedMs: 0, sid: uid(), tree: newTree() });
+  const now = Date.now(); return roomSet({ st: "study", start: now, end: now + mins * 60000, mins, brk: d.set.brk, pausedMs: 0, sid: uid(), tree: newTree(), inv: invId || "solo" });
+}
+// ---------- طلب بدء الجلسة: صاحبك يوافق الأول ----------
+let inv = null;   // الطلب اللي أنا باعته: { I, st: wait|go|no|late|cancel, ans: {id: {n, ok, why}} }
+const INV_MS = 60000, INV_PUSH_MS = 120000;
+function pushPub() { if (mq && mq.up && room) mq.pub(RT(room.id) + "/p/" + me(), d.set.push && d.pushSub ? JSON.stringify({ sub: d.pushSub }) : "", true); }
+function invTargets(now = Date.now()) {
+  if (!room) return [];
+  return Object.entries(room.m).filter(([k, x]) => k !== me() && x && x.n && now - pAt(k, x.at) < 12 * 3600000).map(([k, x]) => {
+    const off = x.off || now - pAt(k, x.at) > 5 * 60000;
+    return { k, n: x.n, live: !off && !x.hid, push: !!room.ps[k] };
+  });
+}
+function roomAsk(mins) {
+  if (d.cur && !d.cur.done && !inRoomSession()) return toast("إنت في جلسة لوحدك، خلّصها أو وقّفها الأول");
+  if (!mq || !mq.up || !room) return toast("الأوضة مش متصلة دلوقتي، جرّب كمان شوية");
+  const sj = $("rSubj"); if (sj && d.room) { d.room.subj = sj.value.trim(); save(); }
+  const tg = invTargets();
+  if (!tg.length) return roomStart(mins);
+  const now = Date.now(), needPush = tg.filter(x => !x.live && x.push), ttl = needPush.length ? INV_PUSH_MS : INV_MS;
+  const I = { id: uid(), f: me(), n: d.set.myName || "صاحبك", mins, s: (d.room.subj || "").trim(), at: now, exp: now + ttl, st: "wait" };
+  inv = { I, st: "wait", ans: {}, tg, pushed: needPush.map(x => x.k) };
+  mq.pub(RT(room.id) + "/i", JSON.stringify(I), true);
+  needPush.forEach(x => invPush(x.k, I));
+  invSheet(); roomRender();
+}
+// إشعار للي قافل التطبيق (عن طريق سيرفر الإشعارات)
+function invPush(k, I) {
+  const sub = room && room.ps[k]; if (!sub || !PUSH_URL) return;
+  try { fetch(PUSH_URL + "/schedule", { method: "POST", headers: { "Content-Type": "text/plain" }, keepalive: true,
+    body: JSON.stringify({ sub, items: [{ id: me() + ":inv:" + k, at: Date.now(), title: "📚 " + I.n + " عايز يبدأ جلسة مذاكرة", body: I.mins + " دقيقة" + (I.s ? " · " + I.s : "") + ". افتح ذاكِر ووافق عشان تبدأوا مع بعض", tag: "zaker-inv" }] }) }).catch(() => {}); } catch (e) {}
+}
+function invPushCancel() {
+  if (!inv || !inv.pushed || !inv.pushed.length || !PUSH_URL) return;
+  try { fetch(PUSH_URL + "/cancel", { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ ids: inv.pushed.map(k => me() + ":inv:" + k) }), keepalive: true }).catch(() => {}); } catch (e) {}
+  inv.pushed = [];
+}
+function invEnd(st) {
+  if (!inv) return;
+  inv.st = st; invPushCancel();
+  if (mq && mq.up && room) mq.pub(RT(room.id) + "/i", JSON.stringify({ ...inv.I, st: st === "go" ? "go" : "cancel", sid: room.t && tid(room.t) }), true);
+}
+function ansGot(v) {
+  if (!v || !inv || v.id !== inv.I.id || !v.f) return;
+  inv.ans[v.f] = { n: v.n || "صاحبك", ok: !!v.ok, why: v.why || "" };
+  if (v.ok && inv.st === "wait") {
+    if (roomStart(inv.I.mins, inv.I.id)) { invEnd("go"); closeSheet(); burst(); toast("🎉 " + (v.n || "صاحبك") + " وافق، بدأتوا مع بعض!", 4000); tab = "room"; render(); }
+    return;
+  }
+  if (!v.ok) {
+    if (inv.st === "wait") toast(v.why === "busy" ? "📖 " + (v.n || "صاحبك") + " بيذاكر لوحده دلوقتي" : "🙅 " + (v.n || "صاحبك") + " مش جاهز دلوقتي");
+    if (inv.st === "wait" && inv.tg.every(x => inv.ans[x.k] && !inv.ans[x.k].ok)) invEnd("no");
+  }
+  if ($("invS")) invSheet();
+}
+function invSheet() {
+  if (!inv) return;
+  const I = inv.I, now = Date.now(), left = Math.max(0, I.exp - now), ttl = I.exp - I.at;
+  const who = inv.tg.map(x => { const a = inv.ans[x.k];
+    return `<div><b>${bt(x.n)}</b><span class="small">${a ? (a.ok ? "✅ وافق" : a.why === "busy" ? "📖 بيذاكر لوحده" : "🙅 مش دلوقتي") : x.live ? "⏳ وصله الطلب" : x.push ? "🔔 بعتناله إشعار" : "⚫️ قافل التطبيق"}</span></div>`; }).join("");
+  const noPush = inv.tg.filter(x => !x.live && !x.push && !inv.ans[x.k]);
+  let body;
+  if (inv.st === "wait") body = `<div class="ib">📨</div><h1>مستني صاحبك يوافق…</h1>
+    <p class="muted">بعتنا طلب جلسة ${I.mins} دقيقة${I.s ? " · " + bt(I.s) : ""}. أول ما حد يوافق، التايمر هيبدأ عندكم انتوا الاتنين بنفس الثانية.</p>
+    <div class="who">${who}</div>
+    ${noPush.length ? `<p class="small">${noPush.map(x => bt(x.n)).join(" و")} قافل التطبيق ومش مشغّل الإشعارات، فمش هيعرف غير لما يفتح ذاكِر. ابعتله رسالة 👇</p><button class="btn ghost" data-act="invShare">💬 ابعتله رسالة يفتح ذاكِر</button>` : ""}
+    <div class="cd" id="invCd">فاضل ${Math.ceil(left / 1000)} ثانية</div><div class="cdb"><i id="invBar" style="width:${Math.round(left / ttl * 100)}%"></i></div>
+    <button class="btn ghost" data-act="invAlone">▶️ ابدأ لوحدي دلوقتي</button>
+    <button class="more" data-act="invCancel">إلغاء الطلب</button>`;
+  else body = `<div class="ib" style="animation:none">${inv.st === "no" ? "🙅" : "⏰"}</div><h1>${inv.st === "no" ? "صاحبك مش جاهز دلوقتي" : "محدش رد على الطلب"}</h1>
+    <div class="who">${who}</div>
+    <p class="muted">تقدر تبدأ لوحدك في الأوضة، ولو صاحبك فتح بعدين هيلاقي زرار يدخل معاك في نفس الجلسة.</p>
+    <button class="btn" data-act="invAlone">▶️ ابدأ لوحدي</button>
+    <button class="btn ghost" data-act="invAgain">📨 ابعت الطلب تاني</button>
+    <button class="more" data-act="closeSheet">مش دلوقتي</button>`;
+  openSheet(`<div class="inv" id="invS">${body}</div>`, true);
+}
+// الطلب وصلني من صاحبي
+function invGot() {
+  const v = room && room.i, now = Date.now();
+  const open = $("invR");
+  if (!v || !v.id || v.f === me()) { if (open) closeSheet(); return; }
+  if (v.st !== "wait") {
+    if (open && open.dataset.id === v.id) { closeSheet(); if (v.st === "cancel") toast("🙅 " + (v.n || "صاحبك") + " لغى طلب الجلسة"); else if (d.room.acc !== v.id) toast("👥 " + (v.n || "صاحبك") + " بدأ الجلسة، تقدر تدخل معاه من صحابي"); }
+    return;
+  }
+  if (pAt(v.f, v.exp) <= now || (d.room && d.room.invSeen === v.id)) return;
+  if (d.cur && !d.cur.done && !inRoomSession()) return invAnswer(v.id, false, "busy");
+  if (open && open.dataset.id === v.id) return;
+  invAsk(v);
+  chime(2); if (d.set.vibrate !== false) try { navigator.vibrate && navigator.vibrate([200, 100, 200, 100, 200]); } catch (e) {}
+  notifyNow("📚 " + (v.n || "صاحبك") + " عايز يبدأ جلسة مذاكرة", "افتح ذاكِر ووافق عشان تبدأوا مع بعض");
+}
+function invAsk(v) {
+  const now = Date.now(), left = Math.max(0, pAt(v.f, v.exp) - now), ttl = v.exp - v.at;
+  openSheet(`<div class="inv" id="invR" data-id="${esc(v.id)}"><div class="ib">📚</div><h1>${bt(v.n || "صاحبك")} عايز يبدأ جلسة</h1>
+    <p class="muted">${v.mins} دقيقة${v.s ? " · " + bt(v.s) : ""}. لو وافقت، التايمر هيبدأ عندكم انتوا الاتنين بنفس الثانية، وتزرعوا شجرة واحدة 🌳</p>
+    <div class="cd" id="invCd">فاضل ${Math.ceil(left / 1000)} ثانية</div><div class="cdb"><i id="invBar" style="width:${Math.round(left / ttl * 100)}%"></i></div>
+    <button class="btn big" data-act="invYes" data-v="${esc(v.id)}">✅ يلا نبدأ</button>
+    <button class="btn ghost" data-act="invNo" data-v="${esc(v.id)}">🙅 مش دلوقتي</button></div>`, true);
+}
+function invAnswer(id, ok, why) {
+  const v = room && room.i; if (!v || v.id !== id || !mq || !mq.up) return toast("الأوضة مش متصلة دلوقتي، جرّب كمان شوية");
+  d.room.invSeen = id; if (ok) { d.room.acc = id; delete d.room.skip; } save();
+  mq.pub(RT(room.id) + "/a/" + v.f, JSON.stringify({ id, f: me(), n: d.set.myName || "صاحبك", ok, why: why || "" }));
+  if (why === "busy") return;
+  if (ok) { unlockAudio(); $("invR") && ($("invR").innerHTML = `<div class="ib">⏳</div><h1>تمام! بنبدأ…</h1><p class="muted">التايمر هيبدأ عندكم انتوا الاتنين دلوقتي.</p>`); tab = "room"; setTimeout(() => { if ($("invR")) closeSheet(); }, 4000); roomApply(); }
+  else { closeSheet(); toast("تمام، قلنا لـ " + (v.n || "صاحبك") + " إنك مش جاهز دلوقتي"); }
+}
+// العداد التنازلي بتاع الطلب
+function invTick(now) {
+  if (inv && inv.st === "wait" && now >= inv.I.exp) { invEnd("late"); if ($("invS")) invSheet(); else toast("⏰ محدش رد على طلب الجلسة"); }
+  const cd = $("invCd"), bar = $("invBar"); if (!cd) return;
+  let exp, at;
+  if ($("invS") && inv && inv.st === "wait") { exp = inv.I.exp; at = inv.I.at; }
+  else if ($("invR") && room && room.i && room.i.id === $("invR").dataset.id) { exp = pAt(room.i.f, room.i.exp); at = pAt(room.i.f, room.i.at); }
+  else return;
+  const left = Math.max(0, exp - now);
+  cd.textContent = "فاضل " + Math.ceil(left / 1000) + " ثانية"; if (bar) bar.style.width = Math.round(left / (exp - at) * 100) + "%";
+  if (!left && $("invR")) { closeSheet(); toast("⏰ الطلب خلص وقته"); }
 }
 function roomPause() { const T = room && room.t; if (!T || rPhase(T) !== "study" || !roomSet({ ...T, pausedAt: Date.now() })) localPause(); }
 function roomResume() {
@@ -1244,6 +1379,11 @@ function roomApply() {
   if (p !== "study" && p !== "paused") return;
   if (c && !c.done) return;                 // في جلسة لوحده
   if (d.room.skip === tid(T)) return;      // اختار يقف ويكمّلوا من غيره
+  // جلسة من نسخة جديدة: بندخلها بس لو إحنا اللي بدأناها، أو وافقنا على طلبها، أو دوسنا «ادخل معاهم»
+  if (T.inv && T.bid !== me() && d.room.acc !== T.inv && d.room.join !== tid(T)) {
+    if (d.room.seenT !== tid(T)) { d.room.seenT = tid(T); save(); if (T.inv === "solo" && T.by) toast("👥 " + T.by + " بدأ جلسة، تقدر تدخل معاه من صحابي"); }
+    return;
+  }
   const left = T.pausedAt ? T.end - T.pausedAt : T.end - now;
   if (left < 60000) return;
   const mins = Math.max(1, Math.round(left / 60000)), start = T.pausedAt ? now : Math.max(T.start, T.end - mins * 60000);
@@ -1281,11 +1421,12 @@ function roomEnter(id) {
 function roomLeave(quiet) {
   if (mq && room) {
     const base = RT(room.id), others = Object.values(room.m).filter(x => !x.off && Date.now() - x.at < 5 * 60000);
-    mq.pub(base + "/m/" + me(), "", true);
+    mq.pub(base + "/m/" + me(), "", true); mq.pub(base + "/p/" + me(), "", true);
+    if (inv && inv.st === "wait") mq.pub(base + "/i", JSON.stringify({ ...inv.I, st: "cancel" }), true);
     if (!others.length) mq.pub(base + "/t", "", true);
     mq.end();
   }
-  mq = null; room = null;
+  mq = null; room = null; inv = null;
   if (d.cur && d.cur.room) { delete d.cur.room; delete d.cur.rs; }
   d.room = null; save();
   if (!quiet) { closeSheet(); render(); toast("خرجت من الأوضة"); }
@@ -1351,7 +1492,8 @@ function viewRoom(now) {
         : `<button class="btn" data-act="roomRejoin">🚪 ادخل الجلسة معاهم</button>`)
       : `<div class="card set">${sblk("⏱ المدة", chips([25, 50], rmDur, "rmDur", v => v + " دقيقة"))}
         ${sblk("📘 هتذاكر إيه؟", `<input class="input" id="rSubj" placeholder="اسم المادة (اختياري)" value="${esc(d.room.subj || "")}" style="margin:10px 0 0">`)}</div>
-        <button class="btn big" data-act="roomStart">▶️  ابدأوا مع بعض</button>
+        ${inv && inv.st === "wait" ? `<button class="btn big" data-act="invOpen">⏳ مستني صاحبك يوافق…</button>`
+          : `<button class="btn big" data-act="roomStart">▶️  ابدأوا مع بعض</button>${ps.length ? `<p class="tiny" style="text-align:center;margin:6px 0 0">هيوصل لصاحبك طلب يوافق عليه، وأول ما يوافق تبدأوا مع بعض بنفس الثانية</p>` : ""}`}
         ${p === "break" ? `<p class="small" style="text-align:center">لما الراحة تخلص، أي حد يقدر يبدأ الجلسة الجاية.</p>` : ""}`}
     <h2>👀 مين في الأوضة</h2>
     <div class="card">${row(selfP, true)}${ps.map(x => row(x)).join("")}</div>
@@ -1799,15 +1941,17 @@ function sumSave() {
 }
 
 // ---------- الجديد في ذاكِر ----------
-const NEWV = 7;
+const NEWV = 8;
 function whatsNew(prev) {
   const row = (ic, t, s, act, v = "") => `<button class="newr" data-act="${act}" data-v="${v}"><span class="ni">${ic}</span><span><b>${t}</b><span class="small" style="display:block">${s}</span></span></button>`;
   const tidy = `${row("⏱", "شاشة المؤقت بقت هادية", "التايمر وشجرتك وأهم حاجة عليك النهارده بس", "newGo", "timer")}
       ${row("👥", "تاب جديد: صحابي", "الأوضة والدوري وتحدي النهارده في مكان واحد", "newGo", "room")}
       ${row("📊", "جنينتك والستوري", "بقوا في تاب الإحصائيات", "newGo", "stats")}`;
-  if (prev === 6) return popup(`<div style="font-size:50px">✨</div><h1>ذاكِر بقى أرتب</h1><div class="newl">${tidy}</div><button class="btn" data-act="closeSheet">تمام 👌</button>`);
+  const invR = row("📨", "ابدأ مع صاحبك بطلب", "لما تدوس «ابدأوا مع بعض» صاحبك يجيله طلب يوافق أو يرفض، ولو وافق تبدأوا بنفس الثانية", "newGo", "room");
+  if (prev === 7) return popup(`<div style="font-size:50px">✨</div><h1>جديد في صحابي</h1><div class="newl">${invR}</div><button class="btn" data-act="closeSheet">تمام 👌</button>`);
+  if (prev === 6) return popup(`<div style="font-size:50px">✨</div><h1>ذاكِر بقى أرتب</h1><div class="newl">${tidy}${invR}</div><button class="btn" data-act="closeSheet">تمام 👌</button>`);
   popup(`<div style="font-size:50px">✨</div><h1>جديد في ذاكِر</h1>
-    <div class="newl">${tidy}${row("👥", "ذاكر لايف مع صاحبك", "تايمر واحد بنفس الثانية، شجرة مشتركة، هدف يومي ونكزات", "newGo", "room")}
+    <div class="newl">${tidy}${invR}${row("👥", "ذاكر لايف مع صاحبك", "تايمر واحد بنفس الثانية، شجرة مشتركة، هدف يومي ونكزات", "newGo", "room")}
       ${prev === 5 ? "" : `${row("🌳", "شجرة التركيز", "كل جلسة بتزرع شجرة، ولو خرجت من التطبيق بتدبل", "newGo", "garden")}
       ${row("🏆", "دوري الصحاب", "ترتيب أسبوعي وتحدي يومي مع صحاب الأوضة", "newGo", "room")}
       ${row("📸", "ستوري الإنجاز", "صورة شيك بمقاس الستوري بدوسة واحدة", "newGo", "story")}
@@ -1865,6 +2009,7 @@ function tick(force) {
     if (now - (tick.tm || 0) > 1000) { tick.tm = now; teamTick(now);
       const tl = teamLine(now); ["teamL", "teamL2"].forEach(i => { const e = $(i); if (e && e.innerHTML !== tl) e.innerHTML = tl; }); }
     if (now - (tick.gl || 0) > 5000) { tick.gl = now; goalCheck(now); }
+    invTick(now);
     if (mq && mq.up && (ph !== lastPh || now - room.lastP > 60000)) roomPresence();
   }
   if (night && night.mode === "home" && $("nCd")) { const e = d.exams.find(x => x.id === night.id); if (e) { $("nCd").innerHTML = cdHTML(examAt(e) - now); const h = sleepHint(e); if ($("nSleep").textContent !== h) $("nSleep").textContent = h; } }
@@ -2279,8 +2424,15 @@ document.addEventListener("click", e => {
     case "roomJoin": if (pendingJoin) roomEnter(pendingJoin); break;
     case "roomNoJoin": pendingJoin = null; tab = d.room ? "room" : "timer"; render(); break;
     case "rmDur": rmDur = +v; el.parentNode.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === el)); break;
-    case "roomStart": unlockAudio(); roomStart(rmDur); break;
-    case "roomRejoin": if (d.room) { delete d.room.skip; save(); roomApply(); render(); } break;
+    case "roomStart": unlockAudio(); roomAsk(rmDur); break;
+    case "roomRejoin": if (d.room) { delete d.room.skip; if (room && room.t) d.room.join = tid(room.t); save(); unlockAudio(); roomApply(); render(); } break;
+    case "invYes": invAnswer(v, true); break;
+    case "invNo": invAnswer(v, false); break;
+    case "invCancel": invEnd("cancel"); closeSheet(); toast("اتلغى الطلب"); roomRender(); break;
+    case "invAlone": { const m = inv ? inv.I.mins : rmDur; if (inv && inv.st === "wait") invEnd("cancel"); closeSheet(); unlockAudio(); roomStart(m); break; }
+    case "invAgain": { const m = inv ? inv.I.mins : rmDur; closeSheet(); roomAsk(m); break; }
+    case "invOpen": invSheet(); break;
+    case "invShare": roomShare("📚 عايز أبدأ جلسة مذاكرة معاك دلوقتي على ذاكِر، افتح ووافق:"); break;
     case "roomShare": roomShare(); break;
     case "rx": rxSheet(v); break;
     case "rxSend": rxSend(v); break;
@@ -2358,6 +2510,12 @@ function migrate() { d.exams.forEach(e => { if (!e.id) e.id = uid(); if (e.total
 // ---------- البداية ----------
 migrate(); if (!localStorage.getItem(KEY + "_lvl")) { d.lvl = levelInfo().i; try { localStorage.setItem(KEY + "_lvl", "1"); } catch (e) {} } save();
 
+if (location.hash.startsWith("#inv")) { const N = Date.now(), h = location.hash; mq = { up: true, pub() {}, sub() {}, kick() {}, end() {} };
+  room = { id: d.room.id, t: null, tw: null, m: { k1: { n: "علي", at: N, ph: "idle" }, k2: { n: "سارة", at: N - 600000, ph: "idle", off: 1 } }, ck: {}, ps: {}, i: null, g: null, up: true, upAt: N, lastP: N }; tab = "room";
+  if (h === "#inv1") setTimeout(() => invAsk({ id: "i1", f: "k1", n: "علي", mins: 25, s: "OS", at: N, exp: N + 60000, st: "wait" }), 800);
+  else if (h === "#inv2") setTimeout(() => { inv = { I: { id: "i2", f: me(), n: "محمد", mins: 25, s: "AI", at: N, exp: N + 60000, st: "wait" }, st: "wait", ans: {}, tg: invTargets(), pushed: [] }; invSheet(); }, 800);
+  else if (h === "#inv3") setTimeout(() => { inv = { I: { id: "i3", f: me(), n: "محمد", mins: 25, s: "", at: N, exp: N + 60000, st: "no" }, st: "no", ans: { k1: { n: "علي", ok: false } }, tg: [{ k: "k1", n: "علي", live: true }], pushed: [] }; invSheet(); }, 800);
+}
 const fromLink = roomFromHash(); if (fromLink && !d.onboarded) { d.onboarded = true; save(); }
 applyTheme(); render(); roomConnect();
 if (d.newV !== NEWV) { const pv = d.newV; if (d.onboarded && !fromLink) setTimeout(() => whatsNew(pv), 1200); d.newV = NEWV; save(); }
