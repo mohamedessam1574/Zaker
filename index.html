@@ -810,7 +810,7 @@ function viewStats() {
     const L = levelInfo();
     return `<h1>إحصائيات</h1>${seg}
     ${gardenCard()}
-    <div class="duo"><button class="btn" data-act="story" data-v="day">📸 ستوري بإنجازك</button><button class="btn ghost" data-act="report">تقرير الأسبوع</button></div>
+    <button class="btn" data-act="story" data-v="day">📸 ستوري بإنجازك</button>
     <h2>مستواك</h2>
     <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">${L.icon} ${L.name}</b><b class="pur">${L.xp} نقطة</b></div>
       ${L.next ? `${hbar(L.p)}<p class="small" style="margin:8px 0 0">اللي بعده: ${L.next[1]} ${L.next[2]} عند ${L.next[0]}</p>` : `<p class="small" style="margin:6px 0 0">وصلت للآخر 👑</p>`}
@@ -1012,7 +1012,7 @@ function viewSettings() {
       ${srow("الشاشة تفضل منورة", "وانت بتذاكر", tog("setB:awake", d.set.awake))}
     </div>
     <p class="tiny" style="margin:10px 4px 0">في الآيفون: الصوت مش هيطلع لو زرار الصامت مفتوح أو الشاشة مقفولة.</p>
-    <div class="duo" style="margin-top:22px"><button class="btn ghost" data-act="obReplay">👋 شاشة الترحيب</button><button class="btn danger" data-act="resetAsk">🗑 إعادة تعيين</button></div>
+    <button class="btn danger" style="margin-top:22px" data-act="resetAsk">🗑 إعادة تعيين</button>
     ${contactCard()}
     <p class="tiny" style="text-align:center;margin-top:16px">ذاكِر · © 2026 ${CONTACT.name} · جميع الحقوق محفوظة</p>`;
 }
@@ -2471,51 +2471,6 @@ function cardEditSave(id) {
   if (cEditRev) cardsSheet(); else { closeSheet(); render(); }
   toast("اتعدّل ✓");
 }
-// ---------- صورة التقرير الأسبوعي ----------
-function reportImage() {
-  const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-  const x = cv.getContext("2d"), cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
-  const F = '"Readex Pro",-apple-system,"SF Arabic","Segoe UI",Tahoma,sans-serif';
-  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, v("--bg")); g.addColorStop(1, v("--card2")); x.fillStyle = g; x.fillRect(0, 0, W, H);
-  x.direction = "rtl"; x.textAlign = "right";
-  const txt = (s, X, Y, size, col, w = "800", al = "right") => { x.font = `${w} ${size}px ${F}`; x.fillStyle = col; x.textAlign = al; x.fillText(s, X, Y); };
-  const rr = (X, Y, w, h, r, col) => { r = Math.min(r, h / 2, w / 2); x.fillStyle = col; x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.fill(); };
-  const wk = d.sessions.filter(s => Date.now() - s.start < 7 * DAY), L = levelInfo(), f = avgFocus(wk);
-  const by = {}; wk.forEach(s => { const k = s.subject || "بدون اسم"; by[k] = (by[k] || 0) + s.mins; }); const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
-  txt("أسبوعي في المذاكرة 📚", W - 80, 140, 62, v("--text"));
-  const d0 = new Date(Date.now() - 6 * DAY), d1 = new Date();
-  txt(d0.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" }) + " – " + d1.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" }), W - 80, 200, 32, v("--muted"), "500");
-  rr(80, 250, W - 160, 230, 40, v("--card"));
-  txt(fmtMins(rangeMins(0, 7)), W / 2, 380, 110, v("--purple"), "900", "center");
-  txt("إجمالي المذاكرة", W / 2, 440, 34, v("--muted"), "500", "center");
-  // الأعمدة
-  rr(80, 510, W - 160, 380, 40, v("--card"));
-  const days = []; for (let i = 6; i >= 0; i--) { const t = Date.now() - i * DAY; days.push({ n: new Date(t).toLocaleDateString("ar-EG-u-nu-latn", { weekday: "short" }), m: minsOn(dayKey(t)) }); }
-  const mx = Math.max(d.goal, ...days.map(q => q.m)), bw = 80, gap = (W - 160 - 80 - bw * 7) / 6;
-  days.forEach((q, i) => { const bx = W - 120 - bw - i * (bw + gap) - 0, bh = Math.max(8, q.m / mx * 240);
-    // RTL: أول يوم على اليمين
-    rr(bx, 820 - bh, bw, bh, 16, q.m >= d.goal ? v("--green") : v("--deep"));
-    txt(q.n, bx + bw / 2, 862, 26, v("--muted"), "600", "center");
-    if (q.m) txt((Math.round(q.m / 6) / 10) + "س", bx + bw / 2, 806 - bh, 24, v("--text"), "700", "center"); });
-  // كروت صغيرة
-  const boxes = [["🔥 " + streak(), "أيام ورا بعض"], [f == null ? "—" : f + "%", "التركيز"], [L.icon + " " + L.name, "المستوى"]];
-  const cw = (W - 160 - 40) / 3;
-  boxes.forEach((b, i) => { const bx = W - 80 - cw - i * (cw + 20); rr(bx, 920, cw, 170, 32, v("--card")); txt(b[0], bx + cw / 2, 1000, b[0].length > 9 ? 38 : 50, v("--purple"), "900", "center"); txt(b[1], bx + cw / 2, 1052, 28, v("--muted"), "500", "center"); });
-  if (top) { rr(80, 1110, W - 160, 110, 32, v("--card")); txt("📘 أكتر مادة: " + top[0] + " · " + fmtMins(top[1]), W - 120, 1180, 36, v("--text"), "700"); }
-  txt("ذاكِر ⏱", W / 2, 1290, 34, v("--muted"), "700", "center");
-  return cv;
-}
-async function showReport() {
-  const cv = reportImage(), url = cv.toDataURL("image/png");
-  openSheet(`<h1>تقرير الأسبوع</h1><p class="small">اضغط مطوّل على الصورة واختار «حفظ» أو «مشاركة».</p><img id="repImg" src="${url}" alt="تقرير الأسبوع">
-    ${navigator.share ? `<button class="btn" data-act="shareReport">📤 شارك الصورة</button>` : ""}<button class="btn ghost" data-act="closeSheet">قفل</button>`);
-}
-async function shareReport() {
-  try { const blob = await new Promise(r => reportImage().toBlob(r, "image/png")); const file = new File([blob], "zaker-week.png", { type: "image/png" });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: "أسبوعي في المذاكرة" }); else toast("اضغط مطوّل على الصورة واحفظها"); }
-  catch (e) { if (e && e.name !== "AbortError") toast("اضغط مطوّل على الصورة واحفظها"); }
-}
-
 // ---------- إضافة مذاكرة بإيدك ----------
 let man = { mins: 60, day: 0 };
 function manualSheet() {
@@ -2732,7 +2687,6 @@ document.addEventListener("click", e => {
       if (v === "garden") gardenSheet(0); else if (v === "story") showStory("day"); else if (v === "sum") { tab = "reviews"; revSeg = "cards"; render(); sumSheet(); }
       else { tab = v; render(); $("main").scrollTop = 0; } break;
     // الإحصائيات
-    case "report": showReport(); break;
     case "manualSheet": manualSheet(); break;
     // أوضة المذاكرة
     case "roomCreate": { const a = "abcdefghjkmnpqrstuvwxyz23456789", r = crypto.getRandomValues(new Uint8Array(10)); roomEnter([...r].map(x => a[x % a.length]).join("")); break; }
@@ -2770,11 +2724,9 @@ document.addEventListener("click", e => {
     case "obSkip": obGo(4); break;
     case "push": if (v === "true") enablePush().then(() => syncReminder(true)); else disablePush(); break;
     case "remind": setRemind(v === "true"); break;
-    case "obReplay": obStep = 0; obDir = 1; onboarding(); break;
     case "obGoal": { d.goal = +v; save(); el.parentNode.querySelectorAll("button").forEach(c => c.classList.toggle("on", c === el)); const r = $("obRing"); if (r) { const c = 2 * Math.PI * 88; r.setAttribute("stroke-dashoffset", c * (1 - d.goal / 360)); $("obGoalT").textContent = fmtMins(d.goal); } break; }
     case "obCity": if (v === "off") d.set.prayer = false; else { d.set.prayer = true; d.set.city = v; } save(); el.parentNode.querySelectorAll("button").forEach(c => c.classList.toggle("on", c === el)); break;
     case "obDone": obFinish(); break;
-    case "shareReport": shareReport(); break;
     // الإعدادات
     case "theme": d.set.theme = v; save(); applyTheme(); render(); break;
     case "pOff": { const [k, n] = v.split("|"); d.set.pOff = d.set.pOff || {}; d.set.pOff[k] = Math.max(-60, Math.min(60, (d.set.pOff[k] || 0) + +n)); save(); render(); break; }
