@@ -1,5 +1,5 @@
 // ذاكِر — بيخلّي التطبيق يشتغل من غير نت
-const CACHE = "zaker-v33";
+const CACHE = "zaker-v34";
 const FILES = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./me.jpg", "./fonts/readex-ar.woff2", "./fonts/readex-lat.woff2"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });

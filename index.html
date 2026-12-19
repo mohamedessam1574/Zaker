@@ -1079,9 +1079,28 @@ function mqttClient(urls, o) {
 }
 const me = () => d.memberId || (d.memberId = uid());
 const inRoomSession = () => !!(d.cur && room && d.cur.room === room.id);
+// جلسة لوحدك شغّالة بجد (مش واقفة ولا في الراحة)
+const soloBusy = () => !!(d.cur && !d.cur.done && !inRoomSession() && phase() === "study");
+// تايمر لوحدك واقف أو في الراحة: نقفله (ونحسب اللي اتذاكر) عشان تدخل جلسة مع صحابك
+function soloDrop() {
+  const c = d.cur; if (!c || inRoomSession() || soloBusy()) return;
+  if (!c.done) {
+    cancelPush(["end", "brk"]); stopAmb(); keepAwake(false);
+    const done = Math.floor(studiedMs(c) / 60000);
+    if (done >= 1) { d.sessions.push({ start: c.start, mins: Math.min(done, c.mins), subject: c.subject, tasks: c.tasks, awayN: c.awayN || 0, awayMs: c.awayMs || 0, tree: treeOf(c), plan: c.mins, ...teamRec(c) }); afterProgress(); }
+  }
+  d.cur = null; save();
+}
+// الحالة اللي صحابك بيشوفوها: «بيذاكر» بس لما التايمر شغّال فعلاً
+function myPh(c) {
+  const ph = phase();
+  if (!c || ph === "idle") return "idle";
+  if (ph === "paused" && Date.now() - c.pausedAt > 30 * 60000) return "idle";   // تايمر واقف من بدري = مش بيذاكر
+  return ph === "study" && !c.done && !inRoomSession() ? "solo" : ph;
+}
 function presence() {
   const c = d.cur;
-  return { n: d.set.myName || "صاحبك", s: (c && !c.done ? c.subject : d.room && d.room.subj) || "", ph: c ? (inRoomSession() || c.done ? phase() : "solo") : "idle",
+  return { n: d.set.myName || "صاحبك", s: (c && !c.done ? c.subject : d.room && d.room.subj) || "", ph: myPh(c),
     hid: document.visibilityState === "hidden" ? 1 : 0, today: minsOn(dayKey(Date.now())), at: Date.now(),
     rs: c && !c.done && inRoomSession() ? c.rs : 0, aw: c && !c.done ? (c.awayMs || 0) + (c.awayAt ? Math.max(0, Date.now() - c.awayAt) : 0) : 0, ha: c && !c.done && c.awayAt ? c.awayAt : 0,
     dk: startOfDay(Date.now()), wk: wkMins(0), wkK: weekStart(), lw: wkMins(-1), vc: vc ? 1 : 0, mu: vc && vc.mu ? 1 : 0 };
@@ -1280,7 +1299,8 @@ function roomSet(T) {
   room.t = room.tw = T; mq.pub(RT(room.id) + "/t", JSON.stringify(T), true); roomApply(); roomRender(); return true;
 }
 function roomStart(mins, invId) {
-  if (d.cur && !d.cur.done && !inRoomSession()) return toast("إنت في جلسة لوحدك، خلّصها أو وقّفها الأول");
+  if (soloBusy()) return toast("إنت في جلسة لوحدك، خلّصها أو وقّفها الأول");
+  soloDrop();
   const sj = $("rSubj"); if (sj && d.room) { d.room.subj = sj.value.trim(); save(); }
   if (d.room) delete d.room.skip;
   const now = Date.now(); return roomSet({ st: "study", start: now, end: now + mins * 60000, mins, brk: d.set.brk, pausedMs: 0, sid: uid(), tree: newTree(), inv: invId || "solo" });
@@ -1297,7 +1317,7 @@ function invTargets(now = Date.now()) {
   });
 }
 function roomAsk(mins) {
-  if (d.cur && !d.cur.done && !inRoomSession()) return toast("إنت في جلسة لوحدك، خلّصها أو وقّفها الأول");
+  if (soloBusy()) return toast("إنت في جلسة لوحدك، خلّصها أو وقّفها الأول");
   if (!mq || !mq.up || !room) return toast("الأوضة مش متصلة دلوقتي، جرّب كمان شوية");
   const sj = $("rSubj"); if (sj && d.room) { d.room.subj = sj.value.trim(); save(); }
   const tg = invTargets();
@@ -1370,7 +1390,7 @@ function invGot() {
     return;
   }
   if (pAt(v.f, v.exp) <= now || (d.room && d.room.invSeen === v.id)) return;
-  if (d.cur && !d.cur.done && !inRoomSession()) return invAnswer(v.id, false, "busy");
+  if (soloBusy()) return invAnswer(v.id, false, "busy");
   if (open && open.dataset.id === v.id) return;
   invAsk(v);
   chime(2); if (d.set.vibrate !== false) try { navigator.vibrate && navigator.vibrate([200, 100, 200, 100, 200]); } catch (e) {}
@@ -1386,7 +1406,7 @@ function invAsk(v) {
 }
 function invAnswer(id, ok, why) {
   const v = room && room.i; if (!v || v.id !== id || !mq || !mq.up) return toast("الأوضة مش متصلة دلوقتي، جرّب كمان شوية");
-  d.room.invSeen = id; if (ok) { d.room.acc = id; delete d.room.skip; } save();
+  d.room.invSeen = id; if (ok) { soloDrop(); d.room.acc = id; delete d.room.skip; } save();
   mq.pub(RT(room.id) + "/a/" + v.f, JSON.stringify({ id, f: me(), n: d.set.myName || "صاحبك", ok, why: why || "" }));
   if (why === "busy") return;
   if (ok) { unlockAudio(); $("invR") && ($("invR").innerHTML = `<div class="ib">⏳</div><h1>تمام! بنبدأ…</h1><p class="muted">التايمر هيبدأ عندكم انتوا الاتنين دلوقتي.</p>`); tab = "room"; setTimeout(() => { if ($("invR")) closeSheet(); }, 4000); roomApply(); }
@@ -1743,7 +1763,7 @@ function roomPeople() {
   return Object.entries(room.m).filter(([k, x]) => now - pAt(k, x.at) < 12 * 3600000).map(([k, x]) => {
     const off = x.off || now - pAt(k, x.at) > 5 * 60000, outM = x.hid && x.ha ? Math.floor((now - pAt(k, x.ha)) / 60000) : 0;
     let ic, lb, col = "";
-    if (off) { if (x.ph !== "idle" && act) { ic = "📖"; lb = "بيذاكر (قافل الشاشة)"; col = "pur"; } else { ic = "⚫️"; lb = "مش فاتح التطبيق"; } }
+    if (off) { if (x.rs && x.ph !== "idle" && act) { ic = "📖"; lb = "بيذاكر (قافل الشاشة)"; col = "pur"; } else { ic = "⚫️"; lb = "مش فاتح التطبيق"; } }
     else if (x.ph === "study" || x.ph === "solo") { ic = "📖"; lb = x.hid ? "خرج من التطبيق 📵" + (outM >= 1 ? " من " + fmtMins(outM) : "") : x.ph === "solo" ? "بيذاكر لوحده" : "بيذاكر دلوقتي"; col = x.hid ? "orange" : "green"; }
     else if (x.ph === "paused") { ic = "⏸"; lb = "واقف شوية"; col = "orange"; }
     else if (x.ph === "break") { ic = "☕️"; lb = "في الراحة"; }
@@ -1773,7 +1793,7 @@ function viewRoom(now) {
         ${pendingJoin && d.room ? `<p class="small" style="margin:10px 0 0">هتخرج من الأوضة اللي إنت فيها دلوقتي.</p>` : ""}</div>
       <p class="tiny" style="margin-top:12px">السيرفر عام، فاكتب اسمك الأول بس.</p>`;
   }
-  const T = room && room.t, p = rPhase(T, now), mine = !!(d.cur && T && d.cur.room === d.room.id && d.cur.rs === tid(T)), solo = d.cur && !d.cur.done && !mine;
+  const T = room && room.t, p = rPhase(T, now), mine = !!(d.cur && T && d.cur.room === d.room.id && d.cur.rs === tid(T)), solo = d.cur && !d.cur.done && !mine && phase(now) === "study";
   const ps = roomPeople(), meP = presence(), here = ps.filter(x => !x.off).length + 1, alone = !ps.length && leagueRows().length < 2;
   let ringH;
   if (p === "idle") ringH = ring(190, 0, "--purple", "👥", "مستنيين حد يبدأ");
@@ -2694,7 +2714,7 @@ document.addEventListener("click", e => {
     case "roomNoJoin": pendingJoin = null; tab = d.room ? "room" : "timer"; render(); break;
     case "rmDur": rmDur = +v; el.parentNode.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === el)); break;
     case "roomStart": unlockAudio(); roomAsk(rmDur); break;
-    case "roomRejoin": if (d.room) { delete d.room.skip; if (room && room.t) d.room.join = tid(room.t); save(); unlockAudio(); roomApply(); render(); } break;
+    case "roomRejoin": if (d.room) { if (soloBusy()) { toast("إنت في جلسة لوحدك، خلّصها أو وقّفها الأول"); break; } soloDrop(); delete d.room.skip; if (room && room.t) d.room.join = tid(room.t); save(); unlockAudio(); roomApply(); render(); } break;
     case "invYes": invAnswer(v, true); break;
     case "invNo": invAnswer(v, false); break;
     case "invCancel": invEnd("cancel"); closeSheet(); toast("اتلغى الطلب"); roomRender(); break;
