@@ -125,7 +125,7 @@ nav button{flex:1;min-width:0;border:0;background:none;color:var(--muted);font:i
 nav button i{font-style:normal;font-size:19px;line-height:1;opacity:.55;padding:5px 12px;border-radius:14px;filter:grayscale(.4)}
 nav button.on{color:var(--text);font-weight:700} nav button.on i{opacity:1;background:var(--card2);filter:none}
 nav button .dot{position:absolute;top:2px;left:calc(50% - 16px);width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 2px var(--nav)}
-.sheet-bg{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;z-index:10}
+.sheet-bg{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;z-index:16}
 .sheet-bg.show{display:flex}
 .sheet{width:100%;max-height:92vh;overflow-y:auto;background:var(--bg);border:1px solid var(--line);border-radius:24px 24px 0 0;padding:20px 20px calc(24px + var(--safe-b));animation:up .25s ease}
 .sheet-bg.mid{align-items:center;padding:24px}
@@ -139,7 +139,25 @@ nav button .dot{position:absolute;top:2px;left:calc(50% - 16px);width:8px;height
 .today .tt b{display:block;font-size:15px}
 .today .go{color:var(--muted);font-size:18px}
 .today.nt{background:linear-gradient(135deg,#221c45,#3a2a72);color:#fff}.today.nt .ti{background:#ffffff1a}.today.nt .small,.today.nt .go{color:#d8d0ff}
-.more{display:block;margin:10px auto 0;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;padding:4px 10px}
+.more{display:block;margin:10px auto 0;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;padding:4px 10px;min-height:40px}
+.chatl{max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px 0 6px;overscroll-behavior:contain}
+.cm{align-self:flex-start;max-width:82%;display:flex;flex-direction:column}
+.cm.mine{align-self:flex-end;align-items:flex-end}
+.cm .cw{font-size:12px;color:var(--purple);font-weight:700;margin:4px 6px 2px}
+.cm .cb{background:var(--card2);color:var(--text);padding:8px 12px;border-radius:16px 16px 16px 4px;font-size:15px;line-height:1.45;word-break:break-word;unicode-bidi:plaintext;white-space:pre-wrap}
+.cm.mine .cb{background:var(--deep);color:#fff;border-radius:16px 16px 4px 16px}
+.cm .ct{font-size:11px;color:var(--muted);margin:2px 6px 0}
+.chatq{display:flex;gap:6px;overflow-x:auto;padding:6px 0 2px;scrollbar-width:none}.chatq::-webkit-scrollbar{display:none}
+.chatq .chip{white-space:nowrap;flex:none}
+.chatf{display:flex;gap:8px;align-items:center;margin-top:6px}.chatf .input{margin:0;flex:1}
+.chatf .send{background:var(--deep);color:#fff;font-weight:700;min-height:46px;padding:0 16px}
+.newb{display:inline-block;background:var(--deep);color:#fff;font-size:12px;border-radius:10px;padding:2px 8px;margin-inline-start:6px;vertical-align:middle}
+.vps{display:flex;flex-wrap:wrap;gap:8px}
+.vp{display:inline-flex;align-items:center;gap:6px;background:var(--card2);border-radius:14px;padding:8px 12px;font-size:14px;transition:box-shadow .15s}
+.vp i{font-style:normal}
+.vp.talk{box-shadow:0 0 0 2px var(--green)}
+nav button .dot.msg{width:auto;height:auto;min-width:16px;padding:0 4px;font-size:10px;line-height:16px;color:#fff;background:var(--red);border-radius:8px;left:calc(50% - 22px);top:0}
+#toast .undo{border:0;background:#fff3;color:inherit;font:inherit;font-weight:700;border-radius:10px;padding:6px 10px;margin-inline-start:8px;cursor:pointer}
 .hello{display:flex;justify-content:space-between;align-items:center}
 .streak{font-size:13px;color:var(--text2);background:var(--card);border-radius:20px;padding:6px 12px}
 .pline{text-align:center;color:var(--muted);font-size:13px;margin-top:14px}
@@ -379,13 +397,13 @@ const BADGES = [
   ["st3", "🔥", "3 أيام ورا بعض", () => bestStreak() >= 3],
   ["st7", "💪", "أسبوع من غير ما تقطع", () => bestStreak() >= 7],
   ["st30", "👑", "30 يوم ورا بعض", () => bestStreak() >= 30],
-  ["long", "🧠", "جلسة 50 دقيقة", () => d.sessions.some(x => x.mins >= 50)],
+  ["long", "🧠", "جلسة 50 دقيقة", () => d.sessions.some(x => !x.manual && x.mins >= 50)],
   ["goal", "🎯", "حققت الهدف اليومي", () => studyDays().some(day => minsOn(day) >= d.goal)],
   ["day6", "🚀", "6 ساعات في يوم", () => studyDays().some(day => minsOn(day) >= 360)],
-  ["early", "🌅", "ذاكرت قبل 8 الصبح", () => d.sessions.some(x => { const h = new Date(x.start).getHours(); return h >= 4 && h < 8; })],
-  ["owl", "🦉", "ذاكرت بعد نص الليل", () => d.sessions.some(x => new Date(x.start).getHours() < 4)],
+  ["early", "🌅", "ذاكرت قبل 8 الصبح", () => d.sessions.some(x => { const h = new Date(x.start).getHours(); return !x.manual && h >= 4 && h < 8; })],
+  ["owl", "🦉", "ذاكرت بعد نص الليل", () => d.sessions.some(x => !x.manual && new Date(x.start).getHours() < 4)],
   ["tasks10", "✅", "خلّصت 10 مهام", () => tasksDone() >= 10],
-  ["focus", "📵", "جلسة 25+ دقيقة من غير ما تخرج", () => d.sessions.some(x => x.mins >= 25 && !(x.awayN > 0))],
+  ["focus", "📵", "جلسة 25+ دقيقة من غير ما تخرج", () => d.sessions.some(x => !x.manual && x.mins >= 25 && !(x.awayN > 0))],
   ["cards50", "🃏", "راجعت 50 كارت", () => (d.cardsDone || 0) >= 50],
   ["plan", "🗓", "خلّصت خطة مادة كاملة", () => d.exams.some(e => e.total && e.done >= e.total)],
 ];
@@ -441,8 +459,8 @@ function nextPrayer(after = Date.now()) {
 
 // ---------- صوت + إبقاء الشاشة شغالة ----------
 let actx = null, wake = null;
-function unlockAudio() { try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
-  try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch (e) {} }
+function unlockAudio() { try { if (navigator.audioSession) navigator.audioSession.type = typeof vc !== "undefined" && vc ? "play-and-record" : "playback"; } catch (e) {}
+  try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== "running") actx.resume(); } catch (e) {} }
 let alarmT = null, alarmEnd = 0;
 function note(out, f, t, dur, vol, type = "sine", attack = .01) {
   const o = actx.createOscillator(), g = actx.createGain();
@@ -531,7 +549,7 @@ async function keepAwake(on) {
 window.addEventListener("pagehide", () => { if (mq) roomPresence(); });
 document.addEventListener("visibilitychange", () => {
   const now = Date.now();
-  if (mq) { if (document.visibilityState === "visible") { mq.kick(); setTimeout(roomPresence, 300); } }
+  if (mq) { if (document.visibilityState === "visible") { mq.kick(); setTimeout(roomPresence, 300); voiceRevive(); setTimeout(chatRead, 500); } }
   if (document.visibilityState === "hidden") {
     if (phase(now) === "study" && d.cur && !d.cur.awayAt) { d.cur.awayAt = now; save(); }
     if (mq) roomPresence();
@@ -544,6 +562,7 @@ document.addEventListener("visibilitychange", () => {
           : was >= WILT_MS ? "📵 رجعت! كنت برا التطبيق " + lbl : "📵 رجعت! كنت برا التطبيق " + lbl + ". 🌱 الحق شجرتك، لو خرجت تاني هتدبل", 5000), 300); }
       save();
     }
+    if (night) keepAwake(true);
     if (phase() === "study") { keepAwake(true); unlockAudio(); if (d.set.amb !== "off") startAmb(); if (d.set.push && !d.cur.pushOk) schedulePush(pushItems()); }
     tick(true);
   }
@@ -560,10 +579,11 @@ function ring(size, p, color, big, small, id, top) {
 }
 const chips = (items, sel, act, label = v => v) => `<div class="chips">${items.map(v => `<button class="chip ${String(v) === String(sel) ? "on" : ""}" data-act="${act}" data-v="${esc(v)}">${bt(label(v))}</button>`).join("")}</div>`;
 const hbar = (p, g) => `<div class="hbar ${g ? "g" : ""}"><i style="width:${Math.round(Math.max(0, Math.min(1, p)) * 100)}%"></i></div>`;
+function undoToast(msg, fn) { const t = $("toast"); undoToast.fn = fn; t.innerHTML = esc(msg) + ` <button class="undo" data-act="undo">↩️ رجّعه</button>`; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => { t.style.display = "none"; undoToast.fn = null; }, 6000); }
 function toast(msg, ms = 3500) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", ms); }
 const sheetOpen = () => $("sheetBg").classList.contains("show");
 function openSheet(html, mid) { $("sheet").innerHTML = html; $("sheetBg").className = "sheet-bg show" + (mid ? " mid" : ""); $("sheet").scrollTop = 0; }
-function closeSheet() { $("sheetBg").className = "sheet-bg"; $("sheet").innerHTML = ""; if (popQueue.length) { const h = popQueue.shift(); setTimeout(() => openSheet(h, true), 350); } }
+function closeSheet() { $("sheetBg").className = "sheet-bg"; $("sheet").innerHTML = ""; if (popQueue.length) { const h = popQueue.shift(); setTimeout(() => sheetOpen() ? popQueue.unshift(h) : openSheet(h, true), 350); } }
 function popup(html) { if (sheetOpen()) popQueue.push(html); else openSheet(html, true); }
 $("sheetBg").addEventListener("click", e => { if (e.target.id === "sheetBg") closeSheet(); });
 const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
@@ -590,12 +610,13 @@ async function enablePush() {
     if (perm !== "granted") { toast("لازم تسمح بالإشعارات من إعدادات الموبايل"); return; }
     toast("بجهّز الإشعارات…");
     const sub = await pushSub(true);
-    d.set.push = true; d.deviceId = d.deviceId || uid(); d.pushSub = sub.toJSON(); save(); render(); pushPub();
+    d.set.push = true; d.deviceId = d.deviceId || uid(); d.pushSub = sub.toJSON(); save(); render(); pushPub(); if (phase() === "study" || phase() === "break") schedulePush(pushItems());
     const r = await (await fetch(PUSH_URL + "/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sub }) })).json();
     toast(r.ok ? "✅ الإشعارات اشتغلت! هيوصلك إشعار تجربة دلوقتي" : "⚠️ حصلت مشكلة في السيرفر، جرّب تاني");
   } catch (e) { toast("⚠️ ماقدرتش أشغّل الإشعارات، جرّب تاني"); }
 }
 async function disablePush() {
+  try { await cancelPush(["end", "brk"]); } catch (e) {}
   d.set.push = false; save(); render(); pushPub(); await syncReminder(true);
   try { const sub = await pushSub(false); if (sub) await sub.unsubscribe(); } catch (e) {}
 }
@@ -680,7 +701,7 @@ function todayItems(now = Date.now()) {
   ex.filter(e => e.total).forEach(e => { const p = planToday(e); if (!p) return;
     if (p.review && !p.left) { if (!p.todayDone) out.push({ ic: "🔁", t: `النهارده مراجعة ${bt(e.subject)}`, s: "قبل الامتحان " + examLabel(e.date), act: "tab", v: "exams", sub: e.subject }); }
     else if (p.target && p.todayDone < p.target) out.push({ ic: "🗓", t: `${bt(e.subject)}: ${p.target} ${esc(e.unit || "شابتر")} النهارده`, s: `خلّصت ${p.todayDone} من ${p.target}`, act: "tab", v: "exams", sub: e.subject }); });
-  if (due) out.push({ ic: "🧠", t: `عندك ${due} مراجعة النهارده`, s: "خلّصهم قبل ما تنساهم", act: "tab", v: "reviews" });
+  if (due) out.push({ ic: "🧠", t: `عندك ${revWord(due)} النهارده`, s: "خلّصهم قبل ما تنساهم", act: "tab", v: "reviews" });
   const soon = ex.find(e => !e.total && daysLeft(e.date) <= 7 && e !== ne);
   if (soon) out.push({ ic: "📅", t: `${bt(soon.subject)} ${examLabel(soon.date)}`, s: "اعمله خطة على الأيام اللي فاضلة", act: "tab", v: "exams", sub: soon.subject });
   const sg = suggestion();
@@ -729,7 +750,7 @@ function viewTimer(now) {
   return `<h1>${study ? "📖 " + bt(d.cur.subject || "وقت المذاكرة") : "خلصت الجلسة 🎉"}</h1>
     <div class="center">${ring(280, left / tot, paused ? "--orange" : study ? "--purple" : "--green", fmtClock(left), paused ? "⏸ واقف مؤقتًا" : study ? "فاضل على الراحة" : "☕️ راحة", "rg", ringTree(now))}</div>
     <p class="muted" id="tip" style="text-align:center">${paused ? "خد نفسك، ولما ترجع دوس «كمّل» 🤍" : study ? TIPS[Math.floor(studiedMs(d.cur, now) / 300000) % TIPS.length] : "قوم اتحرك واشرب مية 😄"}</p>
-    ${study && d.cur.awayN ? `<p class="small" style="text-align:center">📵 خرجت من التطبيق ${d.cur.awayN} مرة${(d.cur.awayMs || 0) >= WILT_MS ? " · 🥀 شجرتك دبلت" : ""}</p>` : ""}
+    ${study && d.cur.awayN ? `<p class="small" style="text-align:center">📵 خرجت من التطبيق ${d.cur.awayN === 1 ? "مرة" : nTimes(d.cur.awayN)}${(d.cur.awayMs || 0) >= WILT_MS ? " · 🥀 شجرتك دبلت" : ""}</p>` : ""}
     ${roomStrip()}
     ${ph === "study" && d.set.push ? `<p class="small" id="pushSt" style="text-align:center">${d.cur.pushOk ? "🔔 هيوصلك إشعار لما الوقت يخلص" : "⏳ بظبط الإشعار… استنى ثانية قبل ما تخرج"}</p>` : ""}
     ${ph === "study" ? `<div class="chips" style="justify-content:center">${Object.entries(AMB).map(([k, n]) => `<button class="chip ${d.set.amb === k ? "on" : ""}" data-act="amb" data-v="${k}">${n}</button>`).join("")}</div>` : ""}
@@ -789,7 +810,7 @@ function viewStats() {
     <div class="card"><div style="display:flex;justify-content:space-between"><b class="pur">${L.xp} نقطة</b><span class="small">${L.next ? "اللي بعده: " + L.next[1] + " " + L.next[2] + " (" + L.next[0] + ")" : "وصلت للآخر 👑"}</span></div>${hbar(L.p)}
       <p class="tiny" style="margin:8px 0 0">كل دقيقة مذاكرة = نقطة · كل مهمة أو مراجعة = 5 · كل كارت = 1</p></div>
     <h2>📵 التركيز (آخر 7 أيام)</h2>
-    <div class="card"><div class="line"><span>متوسط تركيزك</span><b>${f == null ? "—" : f + "%"}</b></div><div class="line"><span>خرجت من التطبيق وانت بتذاكر</span><b>${awayN} مرة</b></div></div>
+    <div class="card"><div class="line"><span>متوسط تركيزك</span><b>${f == null ? "—" : f + "%"}</b></div><div class="line"><span>خرجت من التطبيق وانت بتذاكر</span><b>${awayN === 1 ? "مرة" : nTimes(awayN)}</b></div></div>
     <h2>⏰ أحسن وقت ليك</h2>${bestTimeCard()}
     ${subjectsBlock()}
     <h2>✅ المهام</h2><div class="card"><div class="line"><span>خلّصت الأسبوع ده</span><b>${tD} من ${tA}</b></div></div>
@@ -884,7 +905,7 @@ function viewReviews() {
     const dc = dueCards(), subs = [...new Set(d.cards.map(c => c.subject || "عام"))];
     return `<h1>🧠 مراجعات</h1>${seg}
       <p class="muted">سؤال من وش، وإجابة من الضهر. اللي تعرفه يرجعلك بعد أيام أكتر، واللي ماتعرفوش يرجعلك بكرة.</p>
-      ${dc.length ? `<button class="btn big" data-act="cardsStart">▶️ راجع ${dc.length} كارت</button>` : `<p class="muted" style="margin-top:12px">مفيش كروت عليك النهارده 👌</p>`}
+      ${dc.length ? `<button class="btn big" data-act="cardsStart">▶️ راجع ${nCards(dc.length)}</button>` : `<p class="muted" style="margin-top:12px">مفيش كروت عليك النهارده 👌</p>`}
       <button class="btn ghost" style="border-style:dashed;color:var(--text)" data-act="sumSheet">📋 اعمل كروت من ملخص</button>
       <div class="card" style="margin-top:16px"><b>➕ كارت جديد</b>
         <input class="input" id="cQ" placeholder="السؤال، مثلاً: يعني إيه Deadlock؟">
@@ -923,8 +944,8 @@ function contactCard() {
     </div></div>`;
 }
 const THEMES = [["purple", "#6b52cc"], ["blue", "#3d6cc9"], ["green", "#1f8a66"], ["pink", "#b8477e"], ["light", "#f6f4fa"]];
-const tog = (act, on) => `<button class="tog ${on ? "on" : ""}" data-act="${act}" data-v="${!on}" role="switch" aria-checked="${on}"><i></i></button>`;
-const srow = (label, sub, ctl) => `<div class="srow2"><span class="sl">${label}${sub ? `<small>${sub}</small>` : ""}</span>${ctl}</div>`;
+const tog = (act, on, lbl) => `<button class="tog ${on ? "on" : ""}" data-act="${act}" data-v="${!on}" role="switch" aria-checked="${on}"${lbl ? ` aria-label="${esc(lbl)}"` : ""}><i></i></button>`;
+const srow = (label, sub, ctl) => `<div class="srow2"><span class="sl">${label}${sub ? `<small>${sub}</small>` : ""}</span>${ctl.replace('role="switch" aria-checked', `role="switch" aria-label="${esc(label.replace(/<[^>]*>/g, ""))}" aria-checked`)}</div>`;
 const sblk = (label, body) => `<div class="sblk">${label ? `<div class="sl">${label}</div>` : ""}${body}</div>`;
 const slider = (id, lbl, v) => `<div class="vrow"><span>🔈</span><input type="range" id="${id}" min="0" max="100" step="5" value="${v}"><span>🔊</span><b id="${lbl}" class="pur">${v}%</b></div>`;
 const THEME_AR = { purple: "بنفسجي", blue: "أزرق", green: "أخضر", pink: "بمبي", light: "فاتح" };
@@ -989,6 +1010,8 @@ document.addEventListener("change", e => { if (e.target.id === "citySel" && e.ta
 //  zaker-room/v1/<كود>/i        = طلب بدء جلسة (مين عايز يبدأ، متخزن لحد ما يخلص)
 //  zaker-room/v1/<كود>/a/<واحد> = الرد على الطلب (موافق / مش دلوقتي)
 //  zaker-room/v1/<كود>/p/<واحد> = اشتراك الإشعارات بتاعه، عشان طلب البدء يوصله والتطبيق مقفول
+//  zaker-room/v1/<كود>/h/<واحد> = آخر رسايله في الشات (متخزنة على السيرفر)
+//  zaker-room/v1/<كود>/s/<واحد> = توصيل الصوت بين الموبايلات (الكلام بالمايك)
 const ROOM_SERVERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
 const RT = id => "zaker-room/v1/" + id;
 let mq = null, room = null, pendingJoin = null, rmDur = 25, roomLastPh = null;
@@ -998,7 +1021,7 @@ function mqttClient(urls, o) {
   const enc = new TextEncoder(), dec = new TextDecoder();
   const str = x => { const b = enc.encode(x); return [b.length >> 8, b.length & 255, ...b]; };
   const pkt = (h, body) => { const l = []; let n = body.length; do { let x = n % 128; n = Math.floor(n / 128); if (n) x |= 128; l.push(x); } while (n); return new Uint8Array([h, ...l, ...body]); };
-  let ws = null, buf = new Uint8Array(0), ping = null, closed = false, up = false, pid = 1, fails = 0, wait = 1000, rt = null;
+  let ws = null, lastRx = 0, buf = new Uint8Array(0), ping = null, closed = false, up = false, pid = 1, fails = 0, wait = 1000, rt = null;
   // الكل يبدأ بنفس السيرفر عشان يشوفوا بعض؛ التاني احتياطي بس لو الأول مش راضي 3 مرات
   const pick = () => urls[fails >= 3 ? 1 % urls.length : 0];
   const send = p => { try { if (ws && ws.readyState === 1) { ws.send(p); return true; } } catch (e) {} return false; };
@@ -1011,7 +1034,7 @@ function mqttClient(urls, o) {
     w.onopen = () => { const pay = [...str(o.id())], wl = o.will && o.will(); let fl = 2;
       if (wl) { fl |= 4 | 32; pay.push(...str(wl.topic), ...str(wl.payload)); }
       send(pkt(0x10, [...str("MQTT"), 4, fl, 0, 20, ...pay])); };
-    w.onmessage = e => { if (w !== ws) return; const a = new Uint8Array(e.data), n = new Uint8Array(buf.length + a.length); n.set(buf); n.set(a, buf.length); buf = n; parse(); };
+    w.onmessage = e => { if (w !== ws) return; lastRx = Date.now(); const a = new Uint8Array(e.data), n = new Uint8Array(buf.length + a.length); n.set(buf); n.set(a, buf.length); buf = n; parse(); };
     w.onclose = () => { clearTimeout(to); if (w !== ws) return; clearInterval(ping); const was = up; up = false; if (!was) fails = fails >= 3 ? 0 : fails + 1; else { fails = 0; o.onDown && o.onDown(); } later(); };
     w.onerror = () => {};
   }
@@ -1021,7 +1044,7 @@ function mqttClient(urls, o) {
       do { if (i >= buf.length) return; b = buf[i++]; len += (b & 127) * mul; mul *= 128; } while (b & 128);
       if (buf.length < i + len) return;
       const h = buf[0], body = buf.slice(i, i + len), t = h >> 4; buf = buf.slice(i + len);
-      if (t === 2) { if (body[1] === 0) { up = true; wait = 1000; if (pick() === urls[0]) fails = 0; clearInterval(ping); ping = setInterval(() => send(new Uint8Array([0xC0, 0])), 9000); o.onUp && o.onUp(); } else try { ws.close(); } catch (e) {} }
+      if (t === 2) { if (body[1] === 0) { up = true; wait = 1000; if (pick() === urls[0]) fails = 0; clearInterval(ping); lastRx = Date.now(); ping = setInterval(() => { if (Date.now() - lastRx > 25000) { try { ws.close(); } catch (e) {} return; } send(new Uint8Array([0xC0, 0])); }, 9000); o.onUp && o.onUp(); } else try { ws.close(); } catch (e) {} }
       else if (t === 3) { const tl = (body[0] << 8) | body[1]; let p = 2 + tl; if ((h >> 1) & 3) p += 2; try { o.onMsg(dec.decode(body.subarray(2, 2 + tl)), dec.decode(body.subarray(p))); } catch (e) {} }
     }
   }
@@ -1030,7 +1053,7 @@ function mqttClient(urls, o) {
     get up() { return up; },
     pub(topic, payload, retain) { return send(pkt(0x30 | (retain ? 1 : 0), [...str(topic), ...enc.encode(payload)])); },
     sub(topic) { const id = (pid++ % 65000) + 1; send(pkt(0x82, [id >> 8, id & 255, ...str(topic), 0])); },
-    kick() { if (!closed && (!ws || ws.readyState > 1)) { wait = 1000; open(); } },
+    kick() { if (closed) return; if (!ws || ws.readyState > 1) { wait = 1000; open(); } else if (up && Date.now() - lastRx > 15000) { send(new Uint8Array([0xC0, 0])); const w0 = ws; setTimeout(() => { if (w0 === ws && Date.now() - lastRx > 4000) try { w0.close(); } catch (e) {} }, 4000); } },
     end() { closed = true; clearTimeout(rt); clearInterval(ping); try { send(new Uint8Array([0xE0, 0])); if (ws) ws.close(); } catch (e) {} up = false; }
   };
 }
@@ -1041,17 +1064,17 @@ function presence() {
   return { n: d.set.myName || "صاحبك", s: (c && !c.done ? c.subject : d.room && d.room.subj) || "", ph: c ? (inRoomSession() || c.done ? phase() : "solo") : "idle",
     hid: document.visibilityState === "hidden" ? 1 : 0, today: minsOn(dayKey(Date.now())), at: Date.now(),
     rs: c && !c.done && inRoomSession() ? c.rs : 0, aw: c && !c.done ? (c.awayMs || 0) + (c.awayAt ? Math.max(0, Date.now() - c.awayAt) : 0) : 0, ha: c && !c.done && c.awayAt ? c.awayAt : 0,
-    dk: startOfDay(Date.now()), wk: wkMins(0), wkK: weekStart(), lw: wkMins(-1) };
+    dk: startOfDay(Date.now()), wk: wkMins(0), wkK: weekStart(), lw: wkMins(-1), vc: vc ? 1 : 0, mu: vc && vc.mu ? 1 : 0 };
 }
 function roomPresence() { if (mq && mq.up && room) { mq.pub(RT(room.id) + "/m/" + me(), JSON.stringify(presence()), true); room.lastP = Date.now(); } }
 function roomConnect() {
   if (!d.room || mq) return;
   const id = d.room.id, base = RT(id), mid = me();
-  room = { id, t: null, tw: null, m: {}, ck: {}, ps: {}, i: null, g: null, up: false, upAt: 0, lastP: 0 };
+  room = { id, t: null, tw: null, m: {}, ck: {}, ps: {}, i: null, g: null, up: false, upAt: 0, lastP: 0, chat: {}, chatIds: {} };
   mq = mqttClient(ROOM_SERVERS, {
     id: () => "zk" + mid.slice(-8) + Math.random().toString(36).slice(2, 7),
     will: () => ({ topic: base + "/m/" + mid, payload: JSON.stringify({ ...presence(), off: 1 }) }),
-    onUp() { room.up = true; room.upAt = Date.now(); [base + "/t", base + "/m/+", base + "/c", base + "/g", base + "/i", base + "/p/+", base + "/a/" + mid, base + "/q/" + mid, base + "/r/" + mid].forEach(x => mq.sub(x)); roomPresence(); pushPub(); roomRender(); },
+    onUp() { room.up = true; room.upAt = Date.now(); [base + "/t", base + "/m/+", base + "/c", base + "/g", base + "/i", base + "/p/+", base + "/a/" + mid, base + "/q/" + mid, base + "/r/" + mid, base + "/h/+", base + "/s/" + mid].forEach(x => mq.sub(x)); roomPresence(); pushPub(); chatPubMine(); roomRender(); },
     onDown() { if (room) room.up = false; roomRender(); },
     onMsg(t, s) {
       if (!room || !t.startsWith(base + "/")) return;
@@ -1060,8 +1083,10 @@ function roomConnect() {
       if (t === base + "/q/" + mid) return ckMsg(v);
       if (t === base + "/r/" + mid) return rxGot(v);
       if (t === base + "/g") { goalGot(v); return; }
-      if (t === base + "/i") { room.i = v; invGot(); roomRender(); return; }
+      if (t === base + "/i") { if (v && typeof v === "object") { v.mins = Math.max(1, Math.min(180, v.mins | 0)); v.exp = +v.exp || 0; v.at = +v.at || 0; } room.i = v; invGot(); roomRender(); return; }
       if (t === base + "/a/" + mid) { ansGot(v); return; }
+      if (t === base + "/s/" + mid) { sigGot(v); return; }
+      if (t.startsWith(base + "/h/")) { const k = t.slice(base.length + 3); if (k && k !== mid) chatGot(k, v); return; }
       if (t.startsWith(base + "/p/")) { const k = t.slice(base.length + 3); if (k !== mid) { if (v && v.sub) room.ps[k] = v.sub; else delete room.ps[k]; } return; }
       if (t === base + "/c") { room.c = v; if (v && v.dk === startOfDay(Date.now()) && v.by !== mid && d.room && d.room.chSeen !== v.at) { d.room.chSeen = v.at; save(); toast("⚔️ " + (v.n || "صاحبك") + " بيتحداك: مين يذاكر أكتر النهارده؟", 6000); } roomRender(); return; }
       if (!t.startsWith(base + "/m/")) return;
@@ -1071,9 +1096,11 @@ function roomConnect() {
       if (v && !v.off) {
         if (!room.ck[k] || Date.now() - (room.ck[k].p || 0) > 30000) ckPing(k);
         if (fresh && v.n && (!prev || prev.off)) toast("👋 " + v.n + (prev ? " رجع" : " دخل") + " الأوضة");
+        if (vc && !(prev && prev.vc) && v.vc && fresh) toast("🎙 " + (v.n || "صاحبك") + " دخل الكلام");
+        else if (!vc && fresh && v.vc && !(prev && prev.vc)) toast("🎙 " + (v.n || "صاحبك") + " دخل الكلام، تقدر تدخل معاه من صحابي", 5000);
         else if (fresh && prev && !prev.hid && v.hid && v.rs && d.cur && !d.cur.done && v.rs === d.cur.rs && document.visibilityState === "visible") toast("📵 " + (v.n || "صاحبك") + " خرج من التطبيق… ابعتله نكزة 👉", 5000);
       }
-      roomRender();
+      voiceSync(); roomRender();
     }
   });
 }
@@ -1160,6 +1187,8 @@ function burst() {
 // هدف الأوضة اليومي + سلسلة الأيام
 const GOALS = [30, 60, 120, 180, 240];
 const nDays = n => n === 1 ? "يوم واحد" : n === 2 ? "يومين" : n + (n <= 10 ? " أيام" : " يوم");
+const nTimes = n => n === 1 ? "مرة" : n === 2 ? "مرتين" : n + (n <= 10 ? " مرات" : " مرة");
+const nCards = n => n === 1 ? "كارت واحد" : n === 2 ? "كارتين" : n + (n <= 10 ? " كروت" : " كارت");
 const nSess = n => n === 1 ? "جلسة واحدة" : n === 2 ? "جلستين" : n + (n <= 10 ? " جلسات" : " جلسة");
 function goalGot(v) {
   if (!room) return;
@@ -1330,7 +1359,7 @@ function invGot() {
 function invAsk(v) {
   const now = Date.now(), left = Math.max(0, pAt(v.f, v.exp) - now), ttl = v.exp - v.at;
   openSheet(`<div class="inv" id="invR" data-id="${esc(v.id)}"><div class="ib">📚</div><h1>${bt(v.n || "صاحبك")} عايز يبدأ جلسة</h1>
-    <p class="muted">${v.mins} دقيقة${v.s ? " · " + bt(v.s) : ""}. لو وافقت، التايمر هيبدأ عندكم انتوا الاتنين بنفس الثانية، وتزرعوا شجرة واحدة 🌳</p>
+    <p class="muted">${Math.max(1, Math.min(180, v.mins | 0))} دقيقة${v.s ? " · " + bt(v.s) : ""}. لو وافقت، التايمر هيبدأ عندكم انتوا الاتنين بنفس الثانية، وتزرعوا شجرة واحدة 🌳</p>
     <div class="cd" id="invCd">فاضل ${Math.ceil(left / 1000)} ثانية</div><div class="cdb"><i id="invBar" style="width:${Math.round(left / ttl * 100)}%"></i></div>
     <button class="btn big" data-act="invYes" data-v="${esc(v.id)}">✅ يلا نبدأ</button>
     <button class="btn ghost" data-act="invNo" data-v="${esc(v.id)}">🙅 مش دلوقتي</button></div>`, true);
@@ -1387,7 +1416,7 @@ function roomApply() {
   if (left < 60000) return;
   const mins = Math.max(1, Math.round(left / 60000)), start = T.pausedAt ? now : Math.max(T.start, T.end - mins * 60000);
   if (c && c.done) cancelPush(["brk"]);
-  d.cur = { start, end: T.pausedAt ? start + mins * 60000 : T.end, mins, breakMin: T.brk || d.set.brk, subject: (d.room.subj || "").trim(), tasks: [], awayN: 0, awayMs: 0, room: room.id, rs: tid(T), tree: (T.tree && TREES[T.tree]) ? T.tree : newTree() };
+  d.cur = { start, end: T.pausedAt ? start + mins * 60000 : T.end, mins, breakMin: T.brk || d.set.brk, subject: (d.room.subj || "").trim(), tasks: [], awayN: 0, awayMs: 0, room: room.id, rs: tid(T), tree: (T.tree && Object.hasOwn(TREES, T.tree)) ? T.tree : newTree() };
   if (T.pausedAt) d.cur.pausedAt = now;
   if (d.cur.subject) d.subjects = [d.cur.subject, ...d.subjects.filter(x => x !== d.cur.subject)].slice(0, 12);
   save(); eyeNext = now + 20 * 60000;
@@ -1398,9 +1427,10 @@ function roomApply() {
 function roomRender() {
   if (!(tab === "room" || (tab === "timer" && (inRoomSession() || phase() === "idle")))) return;
   const a = document.activeElement;
-  if (a && $("main").contains(a) && /INPUT|TEXTAREA/.test(a.tagName)) { roomRender.pend = true; return; }
+  if (typing()) { roomRender.pend = true; return; }
   clearTimeout(roomRender.t); roomRender.t = setTimeout(render, 150);
 }
+const typing = () => { const a = document.activeElement; return !!(a && $("main").contains(a) && /INPUT|TEXTAREA/.test(a.tagName) && !/^(range|checkbox|radio)$/.test(a.type || "")); };
 document.addEventListener("focusout", () => { if (roomRender.pend) { roomRender.pend = false; setTimeout(roomRender, 50); } });
 function roomFromHash() {
   const m = /room=([a-z0-9]{6,16})/i.exec(location.hash); if (!m) return false;
@@ -1420,12 +1450,13 @@ function roomEnter(id) {
 function roomLeave(quiet) {
   if (mq && room) {
     const base = RT(room.id), others = Object.values(room.m).filter(x => !x.off && Date.now() - x.at < 5 * 60000);
-    mq.pub(base + "/m/" + me(), "", true); mq.pub(base + "/p/" + me(), "", true);
+    voiceLeave(true);
+    mq.pub(base + "/m/" + me(), "", true); mq.pub(base + "/p/" + me(), "", true); mq.pub(base + "/h/" + me(), "", true);
     if (inv && inv.st === "wait") mq.pub(base + "/i", JSON.stringify({ ...inv.I, st: "cancel" }), true);
     if (!others.length) mq.pub(base + "/t", "", true);
     mq.end();
   }
-  mq = null; room = null; inv = null;
+  voiceLeave(true); mq = null; room = null; inv = null;
   if (d.cur && d.cur.room) { delete d.cur.room; delete d.cur.rs; }
   d.room = null; save();
   if (!quiet) { closeSheet(); render(); toast("خرجت من الأوضة"); }
@@ -1437,6 +1468,223 @@ async function roomShare(msg) {
   try { await navigator.clipboard.writeText(text + " " + url); toast("🔗 اتنسخ اللينك، ابعته لصحابك"); }
   catch (e) { openSheet(`<h1>🔗 لينك الأوضة</h1><p class="muted">انسخه وابعته لصحابك:</p><input class="input" readonly value="${esc(url)}" style="direction:ltr;user-select:text;-webkit-user-select:text"><button class="btn" data-act="closeSheet">تمام</button>`, true); }
 }
+// ---------- شات الأوضة ----------
+// كل واحد بيخزن آخر رسايله على zaker-room/v1/<كود>/h/<واحد> (متخزنة على السيرفر)، فاللي يدخل بعدين يشوف الكلام اللي فات
+const CHAT_MAX = 300, CHAT_KEEP = 25, CHAT_DAY = 24 * 3600000;
+let chatDraft = "", chatLastSend = 0;
+const CHAT_QUICK = ["👍", "يلا نكمل 💪", "راحة 5 دقايق؟", "خلصت 🎉"];
+function chatMine() { const l = (d.room && d.room.my) || []; return l.filter(m => Date.now() - m.at < CHAT_DAY).slice(-CHAT_KEEP); }
+function chatPubMine() { if (mq && mq.up && room && d.room) { const l = chatMine(); mq.pub(RT(room.id) + "/h/" + me(), l.length ? JSON.stringify({ n: d.set.myName || "صاحبك", l }) : "", true); } }
+function chatGot(k, v) {
+  if (!room) return;
+  const fresh = room.upAt && Date.now() - room.upAt > 4000;
+  for (const id of Object.keys(room.chat)) if (room.chat[id].f === k) delete room.chat[id];
+  const l = v && Array.isArray(v.l) ? v.l.slice(-CHAT_KEEP) : [], n = String((v && v.n) || "صاحبك").slice(0, 20);
+  let neu = null;
+  for (const m of l) {
+    if (!m || typeof m.t !== "string" || !m.t.trim()) continue;
+    const id = String(m.id || "").slice(0, 24), at = +m.at || 0; if (!id) continue;
+    const x = { id, f: k, n, t: m.t.slice(0, CHAT_MAX), at };
+    if (!room.chatIds[id]) { room.chatIds[id] = 1; if (fresh) neu = x; }
+    room.chat[id] = x;
+  }
+  if (neu) chatNew(neu);
+  chatUpd();
+}
+function chatList() {
+  if (!room) return [];
+  const now = Date.now(), mine = chatMine().map(m => ({ ...m, f: me(), n: d.set.myName || "إنت", me: 1 }));
+  return [...Object.values(room.chat).map(m => ({ ...m, at: pAt(m.f, m.at) })), ...mine].filter(m => now - m.at < CHAT_DAY).sort((a, b) => a.at - b.at).slice(-60);
+}
+const chatUnread = () => { const r = (d.room && d.room.chatRead) || 0; return chatList().filter(m => !m.me && m.at > r).length; };
+function chatRead() { if (!d.room || tab !== "room" || document.visibilityState !== "visible") return; const l = chatList(), last = l.length ? l[l.length - 1].at : 0; if (last > (d.room.chatRead || 0)) { d.room.chatRead = last; save(); } }
+function chatNew(m) {
+  if (tab === "room" && document.visibilityState === "visible") return;
+  toast("💬 " + m.n + ": " + m.t.slice(0, 80), 5000);
+  if (d.set.vibrate !== false) try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
+  notifyNow("💬 " + m.n, m.t.slice(0, 120), "zaker-chat");
+}
+function chatHTML() {
+  const l = chatList();
+  if (!l.length) return `<p class="small" style="text-align:center;margin:18px 0">لسه محدش كتب حاجة. قول لصاحبك «يلا» 👋</p>`;
+  let last = "";
+  return l.map(m => { const who = m.me ? "" : m.n !== last ? `<span class="cw">${bt(m.n)}</span>` : ""; last = m.me ? "" : m.n;
+    return `<div class="cm ${m.me ? "mine" : ""}">${who}<span class="cb">${bt(m.t)}</span><span class="ct">${fmtTime(m.at)}</span></div>`; }).join("");
+}
+function chatUpd() {
+  const el = $("chatL");
+  if (el) { const nearEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 80; el.innerHTML = chatHTML(); if (nearEnd) el.scrollTop = el.scrollHeight; chatRead(); }
+  if (tab !== "room") navRender();
+}
+function chatSend(txt) {
+  const inp = $("chatIn"), t = String(txt != null ? txt : inp ? inp.value : "").replace(/\s+/g, " ").trim().slice(0, CHAT_MAX);
+  if (!t) return;
+  if (!mq || !mq.up || !room) return toast("الأوضة مش متصلة دلوقتي، جرّب كمان شوية");
+  if (Date.now() - chatLastSend < 700) return;
+  chatLastSend = Date.now();
+  d.room.my = [...chatMine(), { id: uid(), t, at: Date.now() }].slice(-CHAT_KEEP); save();
+  chatPubMine();
+  if (txt == null && inp) { inp.value = ""; chatDraft = ""; }
+  const el = $("chatL"); if (el) { el.innerHTML = chatHTML(); el.scrollTop = el.scrollHeight; }
+  chatRead();
+}
+document.addEventListener("input", e => { if (e.target.id === "chatIn") chatDraft = e.target.value; });
+document.addEventListener("keydown", e => { if (e.target.id === "chatIn" && e.key === "Enter" && !e.isComposing) { e.preventDefault(); chatSend(); } });
+function chatCard() {
+  return `<h2>💬 الشات</h2><div class="card chat">
+    <div class="chatl" id="chatL">${chatHTML()}</div>
+    <div class="chatq">${CHAT_QUICK.map(q => `<button class="chip" data-act="chatQ" data-v="${esc(q)}">${bt(q)}</button>`).join("")}</div>
+    <div class="chatf"><input class="input" id="chatIn" maxlength="${CHAT_MAX}" enterkeyhint="send" autocomplete="off" placeholder="اكتب رسالة…" aria-label="اكتب رسالة لصحابك" value="${esc(chatDraft)}"><button class="sbtn send" data-act="chatSend" aria-label="ابعت">ابعت</button></div>
+    <p class="tiny" style="margin:6px 0 0">الرسايل بتفضل 24 ساعة بس، وعلى سيرفر عام، فمتكتبش أي حاجة خاصة.</p></div>`;
+}
+
+// ---------- الكلام بالمايك (صوت لايف بين الموبايلات) ----------
+// الصوت بيروح من موبايل لموبايل على طول (WebRTC). السيرفر بيستخدم بس عشان يعرّف الموبايلات على بعض:
+//  zaker-room/v1/<كود>/s/<واحد> = رسايل التوصيل (offer / answer / ice)
+const ICE = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }, { urls: "stun:stun.cloudflare.com:3478" }];
+let vc = null;   // { stream, mu, peers: { k: { pc, cid, el, q, st, at, init } } }
+const vcOK = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.RTCPeerConnection);
+function vcBox() { let b = $("vcA"); if (!b) { b = document.createElement("div"); b.id = "vcA"; b.style.display = "none"; document.body.appendChild(b); } return b; }
+function vcSession(on) { try { if (navigator.audioSession) navigator.audioSession.type = on ? "play-and-record" : "playback"; } catch (e) {} }
+async function getMic() { return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }); }
+async function voiceJoin() {
+  if (!vcOK()) return toast("المتصفح ده مش بيدعم الكلام بالمايك، جرّب Safari أو Chrome محدّث");
+  if (!mq || !mq.up || !room) return toast("الأوضة مش متصلة دلوقتي، جرّب كمان شوية");
+  if (vc) return;
+  vcSession(true);
+  let stream;
+  try { stream = await getMic(); }
+  catch (e) {
+    vcSession(false);
+    return toast(e && e.name === "NotAllowedError" ? "🎙 لازم تسمح لذاكِر يستخدم المايك. لو رفضت قبل كده: من إعدادات الموبايل ← Safari أو Chrome ← المايكروفون" : e && e.name === "NotFoundError" ? "مش لاقي مايك في الموبايل ده" : "ماقدرتش أشغّل المايك، جرّب تاني", 7000);
+  }
+  if (!room) { stream.getTracks().forEach(t => t.stop()); return; }
+  vc = { stream, mu: false, peers: {} };
+  unlockAudio(); vcMeter("me", stream);
+  roomPresence(); voiceSync(); render();
+  toast("🎙 دخلت الكلام. أي حد يدخل هيسمعك");
+}
+function voiceLeave(quiet) {
+  if (!vc) return;
+  Object.keys(vc.peers).forEach(k => peerClose(k));
+  vc.stream.getTracks().forEach(t => t.stop());
+  vc = null; vcLv = {}; vcSession(false);
+  roomPresence(); if (!quiet) { render(); toast("📞 خرجت من الكلام"); }
+}
+function voiceMute() {
+  if (!vc) return;
+  vc.mu = !vc.mu; vc.stream.getAudioTracks().forEach(t => t.enabled = !vc.mu);
+  roomPresence(); render();
+}
+function sig(k, o) { if (mq && mq.up && room) mq.pub(RT(room.id) + "/s/" + k, JSON.stringify({ f: me(), ...o })); }
+const inVoice = k => { const x = room && room.m[k]; return !!(x && x.vc && !x.off && Date.now() - pAt(k, x.at) < 5 * 60000); };
+function voiceSync() {
+  if (!vc || !room) return;
+  const now = Date.now();
+  for (const k of Object.keys(vc.peers)) if (!inVoice(k)) peerClose(k);
+  for (const k of Object.keys(room.m)) {
+    if (k === me() || !inVoice(k)) continue;
+    const p = vc.peers[k];
+    // الموبايل اللي رقمه أصغر هو اللي يبدأ التوصيل، عشان مايبدأوش الاتنين مع بعض
+    if (!p) { if (me() < k) peerMake(k, uid(), true); continue; }
+    if (p.init && p.st !== "on" && now - p.at > 20000) { peerClose(k); peerMake(k, uid(), true); }
+  }
+}
+function peerMake(k, cid, init) {
+  const pc = new RTCPeerConnection({ iceServers: ICE });
+  const p = vc.peers[k] = { pc, cid, init, q: [], st: "wait", at: Date.now(), el: null };
+  vc.stream.getTracks().forEach(t => pc.addTrack(t, vc.stream));
+  pc.onicecandidate = e => { if (e.candidate && vc && vc.peers[k] === p) sig(k, { cid, c: e.candidate.toJSON ? e.candidate.toJSON() : e.candidate }); };
+  pc.ontrack = e => {
+    if (!vc || vc.peers[k] !== p) return;
+    const s = (e.streams && e.streams[0]) || new MediaStream([e.track]);
+    if (!p.el) { p.el = document.createElement("audio"); p.el.autoplay = true; p.el.setAttribute("playsinline", ""); vcBox().appendChild(p.el); }
+    if (p.el.srcObject !== s) { p.el.srcObject = s; vcMeter(k, s); }
+    const pl = p.el.play(); if (pl && pl.catch) pl.catch(() => { vc && (vc.blocked = true); roomRender(); });
+  };
+  pc.onconnectionstatechange = () => {
+    if (!vc || vc.peers[k] !== p) return;
+    const s = pc.connectionState, was = p.st;
+    p.st = s === "connected" ? "on" : s === "failed" ? "fail" : s === "disconnected" ? "lost" : p.st;
+    if (s === "connected" && was !== "on") { p.at = Date.now(); const x = room && room.m[k]; toast("🔊 بقيت سامع " + ((x && x.n) || "صاحبك")); }
+    if (s === "failed" && init) setTimeout(() => { if (vc && vc.peers[k] === p) { peerClose(k); voiceSync(); } }, 3000);
+    roomRender();
+  };
+  if (init) pc.createOffer().then(o => pc.setLocalDescription(o)).then(() => sig(k, { cid, sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } })).catch(() => { p.st = "fail"; roomRender(); });
+  return p;
+}
+function peerClose(k) {
+  const p = vc && vc.peers[k]; if (!p) return;
+  try { p.pc.close(); } catch (e) {}
+  if (p.el) { try { p.el.srcObject = null; } catch (e) {} p.el.remove(); }
+  delete vc.peers[k]; delete vcLv[k];
+}
+async function sigGot(v) {
+  if (!vc || !v || typeof v.f !== "string" || v.f === me() || !inVoice(v.f) || typeof v.cid !== "string") return;
+  const k = v.f; let p = vc.peers[k];
+  try {
+    if (v.sdp && typeof v.sdp.sdp === "string" && v.sdp.sdp.length < 30000) {
+      if (v.sdp.type === "offer") {
+        if (p && p.cid !== v.cid) { peerClose(k); p = null; }
+        if (!p) p = peerMake(k, v.cid, false);
+        await p.pc.setRemoteDescription({ type: "offer", sdp: v.sdp.sdp });
+        const a = await p.pc.createAnswer(); await p.pc.setLocalDescription(a);
+        sig(k, { cid: v.cid, sdp: { type: "answer", sdp: p.pc.localDescription.sdp } });
+      } else if (v.sdp.type === "answer" && p && p.cid === v.cid && p.pc.signalingState === "have-local-offer") {
+        await p.pc.setRemoteDescription({ type: "answer", sdp: v.sdp.sdp });
+      } else return;
+      const q = p.q; p.q = []; for (const c of q) await p.pc.addIceCandidate(c).catch(() => {});
+    } else if (v.c && typeof v.c === "object" && p && p.cid === v.cid) {
+      const c = { candidate: String(v.c.candidate || "").slice(0, 600), sdpMid: v.c.sdpMid, sdpMLineIndex: v.c.sdpMLineIndex };
+      if (p.pc.remoteDescription) await p.pc.addIceCandidate(c).catch(() => {}); else p.q.push(c);
+    }
+  } catch (e) { if (p) { p.st = "fail"; roomRender(); } }
+}
+// بعد ما ترجع للتطبيق: الآيفون ساعات بيقفل المايك، فنرجّعه
+async function voiceRevive() {
+  if (!vc) return;
+  Object.values(vc.peers).forEach(p => p.el && p.el.paused && p.el.play().catch(() => {}));
+  const t = vc.stream.getAudioTracks()[0];
+  if (t && t.readyState === "live") return;
+  try {
+    const s = await getMic(); if (!vc) { s.getTracks().forEach(x => x.stop()); return; }
+    const nt = s.getAudioTracks()[0]; nt.enabled = !vc.mu;
+    vc.stream.getTracks().forEach(x => x.stop()); vc.stream = s; vcMeter("me", s);
+    Object.values(vc.peers).forEach(p => p.pc.getSenders().forEach(sn => sn.track && sn.track.kind === "audio" ? sn.replaceTrack(nt) : sn.replaceTrack && !sn.track && sn.replaceTrack(nt)));
+  } catch (e) { toast("🎙 المايك اتقفل، ادخل الكلام تاني"); voiceLeave(true); render(); }
+}
+function voiceUnblock() { if (!vc) return; vc.blocked = false; unlockAudio(); Object.values(vc.peers).forEach(p => p.el && p.el.play().catch(() => { vc.blocked = true; })); render(); }
+// مين بيتكلم دلوقتي (بنقيس علو الصوت)
+let vcLv = {};
+function vcMeter(k, stream) {
+  try {
+    unlockAudio(); if (!actx) return;
+    const src = actx.createMediaStreamSource(stream), an = actx.createAnalyser(); an.fftSize = 256; src.connect(an);
+    vcLv[k] = { an, buf: new Uint8Array(an.fftSize), on: false };
+  } catch (e) {}
+}
+function voiceTick() {
+  if (!vc) return;
+  for (const [k, m] of Object.entries(vcLv)) {
+    try { m.an.getByteTimeDomainData(m.buf); let mx = 0; for (const b of m.buf) mx = Math.max(mx, Math.abs(b - 128));
+      const on = mx > 10 && !(k === "me" && vc.mu); if (on !== m.on) { m.on = on; document.querySelectorAll("[data-vk]").forEach(el => { if (el.dataset.vk === k) el.classList.toggle("talk", on); }); } } catch (e) {}
+  }
+}
+function voiceCard(ps) {
+  const inV = ps.filter(x => !x.off && x.vc);
+  const st = k => { const p = vc && vc.peers[k]; return !vc ? "" : !p ? " · بيستنى" : p.st === "on" ? "" : p.st === "fail" ? " · ماقدرناش نوصل" : p.st === "lost" ? " · الشبكة ضعيفة" : " · بيتوصل…"; };
+  const chip = (k, n, mu, self) => `<span class="vp ${vcLv[k] && vcLv[k].on ? "talk" : ""}" data-vk="${esc(k)}"><i>${mu ? "🔇" : "🎙"}</i>${bt(n)}${self ? ` <span class="tiny">(إنت)</span>` : `<span class="tiny">${st(k)}</span>`}</span>`;
+  if (!vc) return `<h2>🎙 الكلام</h2><div class="card">
+      ${inV.length ? `<div class="vps">${inV.map(x => chip(x.k, x.n, x.mu)).join("")}</div><p class="small" style="margin:8px 0 0">${inV.length === 1 ? bt(inV[0].n) + " مستنيك في الكلام" : "صحابك بيتكلموا دلوقتي"}</p>` : `<p class="small" style="margin:0">اتكلموا مع بعض بالصوت وانتو بتذاكروا أو في الراحة. الصوت بيوصل للي دخل الكلام بس.</p>`}
+      <button class="btn" data-act="vcJoin">🎙 ادخل الكلام</button>
+      <p class="tiny" style="margin:8px 0 0">الموبايل هيسألك تسمح بالمايك، دوس «سماح».</p></div>`;
+  return `<h2>🎙 الكلام</h2><div class="card">
+    <div class="vps">${chip("me", d.set.myName || "إنت", vc.mu, true)}${inV.map(x => chip(x.k, x.n, x.mu)).join("")}</div>
+    ${!inV.length ? `<p class="small" style="margin:8px 0 0">لسه محدش تاني في الكلام. أول ما صاحبك يدوس «ادخل الكلام» هتسمعوا بعض.</p>` : ""}
+    ${vc.blocked ? `<button class="btn" data-act="vcUnblock">🔊 دوس هنا عشان تسمع صحابك</button>` : ""}
+    <div class="duo"><button class="btn ${vc.mu ? "" : "ghost"}" data-act="vcMute">${vc.mu ? "🎙 افتح المايك" : "🔇 اقفل المايك"}</button><button class="btn danger" data-act="vcLeave">📞 اخرج</button></div></div>`;
+}
+
 // صحابك: مين بيذاكر ومين لأ
 function roomPeople() {
   if (!room) return [];
@@ -1466,6 +1714,7 @@ function viewRoom(now) {
         <div class="perk"><i>⏱</i><span>تايمر واحد بنفس الثانية: لما حد يبدأ أو يوقّف، بيحصل عند الكل</span></div>
         <div class="perk"><i>🌳</i><span>شجرة واحدة بتزرعوها مع بعض</span></div>
         <div class="perk"><i>👋</i><span>تشوفوا بعض لايف وتبعتوا نكزة للي سرح</span></div>
+        <div class="perk"><i>💬</i><span>شات ومايك: تكتبوا لبعض أو تتكلموا بالصوت</span></div>
         <div class="perk"><i>🏆</i><span>دوري كل أسبوع وتحدي كل يوم: مين يذاكر أكتر</span></div></div>`}
       <div class="card"><b>اسمك اللي صحابك هيشوفوه</b>
         <input class="input" id="rName" maxlength="20" placeholder="اسمك الأول بس" value="${esc(d.set.myName || "")}">
@@ -1497,6 +1746,8 @@ function viewRoom(now) {
     <h2>👀 مين في الأوضة</h2>
     <div class="card">${row(selfP, true)}${ps.map(x => row(x)).join("")}</div>
     ${ps.length ? `<p class="tiny" style="margin-top:8px">دوس 👋 جنب صاحبك تبعتله تشجيع يظهر عنده على طول${togetherN() ? ` · 📚 ذاكرتوا مع بعض ${nSess(togetherN())}` : ""}</p>` : ""}
+    ${ps.length || vc ? voiceCard(ps) : ""}
+    ${ps.length || chatList().length ? chatCard() : ""}
     ${alone ? `<div class="card" style="text-align:center"><div style="font-size:34px">💌</div><b>لسه محدش من صحابك دخل</b>
       <p class="small" style="margin:6px 0 0">ابعتلهم اللينك، وأول ما حد يدخل هيظهرلكم هنا الهدف المشترك وتحدي النهارده ودوري الأسبوع.</p>
       <button class="btn" data-act="roomShare">🔗 ابعت اللينك لصحابك</button></div>`
@@ -1523,13 +1774,13 @@ const TREES = {
 const TREE_KEYS = Object.keys(TREES);
 const WILT_C = ["#5e4a36", "#7d6648", "#9c8462", "#c9b48f"];
 const hashN = x => { let h = 2166136261; const s = String(x); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
-const treeOf = s => TREES[s && s.tree] ? s.tree : TREE_KEYS[hashN(s && s.start) % TREE_KEYS.length];
+const treeOf = s => s && typeof s.tree === "string" && Object.hasOwn(TREES, s.tree) ? s.tree : TREE_KEYS[hashN(s && s.start) % TREE_KEYS.length];
 const wiltedOf = s => (s.awayMs || 0) >= WILT_MS || !!s.tw;
 const growOf = s => s.plan ? Math.max(.2, Math.min(1, s.mins / s.plan)) : 1;
 const r1 = n => Math.round(n * 10) / 10;
 // الشجرة نفسها (جوه مربع 120×140، والأرض عند y=126)
 function treeG(kind, g, wilt, seed = 1) {
-  const T = TREES[kind] || TREES.oak, C = wilt ? WILT_C : T.c, trc = wilt ? "#5a4532" : T.tr;
+  const T = (Object.hasOwn(TREES, kind) && TREES[kind]) || TREES.oak, C = wilt ? WILT_C : T.c, trc = wilt ? "#5a4532" : T.tr;
   g = Math.max(0, Math.min(1, g));
   const soil = `<ellipse cx="60" cy="127" rx="24" ry="5.5" fill="#4a3020" opacity=".55"/><ellipse cx="60" cy="125.5" rx="17" ry="3.2" fill="#7a5436"/>`;
   if (g < .1) {   // بذرة طالعة
@@ -1921,11 +2172,11 @@ function sumSheet() {
 function sumPreview() {
   const box = $("sumP"); if (!box) return;
   const l = parseSummary($("sumT").value);
-  box.innerHTML = l.length ? `<p class="small" style="margin:8px 0 0">هيتعمل <b class="pur">${l.length}</b> ${l.length === 1 ? "كارت" : l.length === 2 ? "كارتين" : "كارت"}:</p>
+  box.innerHTML = l.length ? `<p class="small" style="margin:8px 0 0">هيتعمل <b class="pur">${l.length}</b> ${l.length === 1 ? "كارت" : l.length === 2 ? "كارتين" : l.length <= 10 ? "كروت" : "كارت"}:</p>
     ${l.slice(0, 4).map(c => `<div class="sumc"><b dir="auto">${esc(c.q)}</b><div class="small" dir="auto">${esc(c.a).replace(/\n/g, "<br>")}</div></div>`).join("")}
     ${l.length > 4 ? `<p class="tiny" style="margin-top:6px">و${l.length - 4} كمان…</p>` : ""}`
     : `<p class="small" style="margin:8px 0 0">${$("sumT").value.trim() ? "مش لاقي أسئلة… اكتب السؤال وبعده «:» وبعده الإجابة" : ""}</p>`;
-  const b = $("sumBtn"); if (b) b.textContent = l.length ? "✓ اعمل " + l.length + (l.length === 1 ? " كارت" : l.length === 2 ? " كارت" : " كارت") : "✓ اعمل الكروت";
+  const b = $("sumBtn"); if (b) b.textContent = l.length ? "✓ اعمل " + nCards(l.length) : "✓ اعمل الكروت";
 }
 function sumSave() {
   const l = parseSummary($("sumT").value), s = $("sumS").value.trim();
@@ -1940,17 +2191,19 @@ function sumSave() {
 }
 
 // ---------- الجديد في ذاكِر ----------
-const NEWV = 8;
+const NEWV = 9;
 function whatsNew(prev) {
   const row = (ic, t, s, act, v = "") => `<button class="newr" data-act="${act}" data-v="${v}"><span class="ni">${ic}</span><span><b>${t}</b><span class="small" style="display:block">${s}</span></span></button>`;
   const tidy = `${row("⏱", "شاشة المؤقت بقت هادية", "التايمر وشجرتك وأهم حاجة عليك النهارده بس", "newGo", "timer")}
       ${row("👥", "تاب جديد: صحابي", "الأوضة والدوري وتحدي النهارده في مكان واحد", "newGo", "room")}
       ${row("📊", "جنينتك والستوري", "بقوا في تاب الإحصائيات", "newGo", "stats")}`;
   const invR = row("📨", "ابدأ مع صاحبك بطلب", "لما تدوس «ابدأوا مع بعض» صاحبك يجيله طلب يوافق أو يرفض، ولو وافق تبدأوا بنفس الثانية", "newGo", "room");
-  if (prev === 7) return popup(`<div style="font-size:50px">✨</div><h1>جديد في صحابي</h1><div class="newl">${invR}</div><button class="btn" data-act="closeSheet">تمام 👌</button>`);
-  if (prev === 6) return popup(`<div style="font-size:50px">✨</div><h1>ذاكِر بقى أرتب</h1><div class="newl">${tidy}${invR}</div><button class="btn" data-act="closeSheet">تمام 👌</button>`);
+  const chatR = row("💬", "شات ومايك في صحابي", "اكتبوا لبعض، أو ادخلوا الكلام واتكلموا بالصوت وانتو بتذاكروا", "newGo", "room");
+  if (prev === 8) return popup(`<div style="font-size:50px">✨</div><h1>جديد في صحابي</h1><div class="newl">${chatR}</div><p class="small" style="margin:8px 0 0">وصلّحنا شوية حاجات: الإشعارات، والصوت لما ترجع للتطبيق متأخر، والشاشات اللي كانت بتختفي ورا بعض.</p><button class="btn" data-act="closeSheet">تمام 👌</button>`);
+  if (prev === 7) return popup(`<div style="font-size:50px">✨</div><h1>جديد في صحابي</h1><div class="newl">${chatR}${invR}</div><button class="btn" data-act="closeSheet">تمام 👌</button>`);
+  if (prev === 6) return popup(`<div style="font-size:50px">✨</div><h1>ذاكِر بقى أرتب</h1><div class="newl">${tidy}${chatR}${invR}</div><button class="btn" data-act="closeSheet">تمام 👌</button>`);
   popup(`<div style="font-size:50px">✨</div><h1>جديد في ذاكِر</h1>
-    <div class="newl">${tidy}${invR}${row("👥", "ذاكر لايف مع صاحبك", "تايمر واحد بنفس الثانية، شجرة مشتركة، هدف يومي ونكزات", "newGo", "room")}
+    <div class="newl">${tidy}${chatR}${invR}${row("👥", "ذاكر لايف مع صاحبك", "تايمر واحد بنفس الثانية، شجرة مشتركة، هدف يومي ونكزات", "newGo", "room")}
       ${prev === 5 ? "" : `${row("🌳", "شجرة التركيز", "كل جلسة بتزرع شجرة، ولو خرجت من التطبيق بتدبل", "newGo", "garden")}
       ${row("🏆", "دوري الصحاب", "ترتيب أسبوعي وتحدي يومي مع صحاب الأوضة", "newGo", "room")}
       ${row("📸", "ستوري الإنجاز", "صورة شيك بمقاس الستوري بدوسة واحدة", "newGo", "story")}
@@ -1967,13 +2220,17 @@ function ringTree(now) {
 }
 
 const TABS = [["timer", "⏱", "المؤقت"], ["room", "👥", "صحابي"], ["stats", "📊", "إحصائيات"], ["exams", "📅", "امتحانات"], ["reviews", "🧠", "مراجعات"], ["settings", "⚙️", "إعدادات"]];
+function navRender(now = Date.now(), due = dueReviews().length + dueCards().length, live = !!(d.room && room && ["study", "paused"].includes(rPhase(room.t, now)))) {
+  $("nav").innerHTML = TABS.map(([k, ic, t]) => `<button class="${tab === k ? "on" : ""}" data-act="tab" data-v="${k}"><i>${ic}</i>${t}${k === "reviews" && due ? " (" + due + ")" : ""}${k === "room" && tab !== "room" && d.room && room && chatUnread() ? `<span class="dot msg">${Math.min(9, chatUnread())}</span>` : k === "room" && live && tab !== "room" ? `<span class="dot"></span>` : ""}</button>`).join("");
+}
 function render() {
-  const now = Date.now(), y = $("main").scrollTop, same = render.last === tab;
+  const now = Date.now(), y = $("main").scrollTop, same = render.last === tab, cl = $("chatL"), cy = cl && cl.scrollHeight - cl.scrollTop - cl.clientHeight > 80 ? cl.scrollTop : -1;
   $("main").innerHTML = tab === "timer" ? viewTimer(now) : tab === "stats" ? viewStats() : tab === "exams" ? viewExams() : tab === "reviews" ? viewReviews() : tab === "room" ? viewRoom(now) : viewSettings();
   if (same) $("main").scrollTop = y; render.last = tab;
+  const cl2 = $("chatL"); if (cl2) { cl2.scrollTop = same && cy >= 0 ? cy : cl2.scrollHeight; chatRead(); }
   const due = dueReviews().length + dueCards().length;
   const live = !!(d.room && room && ["study", "paused"].includes(rPhase(room.t, now)));
-  $("nav").innerHTML = TABS.map(([k, ic, t]) => `<button class="${tab === k ? "on" : ""}" data-act="tab" data-v="${k}"><i>${ic}</i>${t}${k === "reviews" && due ? " (" + due + ")" : ""}${k === "room" && live && tab !== "room" ? `<span class="dot"></span>` : ""}</button>`).join("");
+  navRender(now, due, live);
 }
 
 // ---------- الساعة ----------
@@ -1985,14 +2242,15 @@ function tick(force) {
     if (c.awayAt) { c.awayN = (c.awayN || 0) + 1; c.awayMs = (c.awayMs || 0) + Math.max(0, c.end - c.awayAt); delete c.awayAt; }
     const s = { start: c.start, mins: c.mins, subject: c.subject || "", tasks: c.tasks || [], awayN: c.awayN || 0, awayMs: c.awayMs || 0, tree: treeOf(c), plan: c.mins, ...teamRec(c) };
     d.sessions.push(s); c.done = true; save();
-    stopAmb(); chime(d.set.ring || 30); keepAwake(false);
-    notifyNow("⏰ خلصت الـ " + s.mins + " دقيقة!", "برافو 👏 خد " + c.breakMin + " دقايق راحة.");
+    const late = now - c.end > 60000;
+    stopAmb(); if (!late) chime(d.set.ring || 30); if (!night) keepAwake(false);
+    if (!late && !d.set.push) notifyNow("⏰ خلصت الـ " + s.mins + " دقيقة!", "برافو 👏 خد " + c.breakMin + " دقايق راحة.");
     setTimeout(() => reviewSheet(s.start), 400);
     if (s.with) setTimeout(burst, 500);
     afterProgress();
     force = true;
   }
-  if (d.cur && d.cur.done && phase(now) === "idle") { d.cur = null; save(); chime(10); notifyNow("📖 الراحة خلصت", "يلا نرجع نذاكر 💪"); force = true; }
+  if (d.cur && d.cur.done && phase(now) === "idle") { const lateB = now - (d.cur.end + (d.cur.breakMin || 5) * 60000) > 60000; d.cur = null; save(); if (!lateB) { chime(10); if (!d.set.push) notifyNow("📖 الراحة خلصت", "يلا نرجع نذاكر 💪"); } force = true; }
   if (phase(now) === "study" && d.set.eye && eyeNext && now >= eyeNext) { eyeNext += 20 * 60000; chime(1); toast("👀 ريّح عينك: بص على حاجة بعيدة 20 ثانية", 8000); }
   // الأذان
   if (d.set.prayer && now - lastPrayerCheck > 1000) {
@@ -2007,12 +2265,13 @@ function tick(force) {
       $("rg").setAttribute("stroke-dashoffset", cc * (1 - Math.max(0, Math.min(1, left / tot)))); $("rgT").textContent = fmtClock(left); treeUpd(now); }
     if (now - (tick.tm || 0) > 1000) { tick.tm = now; teamTick(now);
       const tl = teamLine(now); ["teamL", "teamL2"].forEach(i => { const e = $(i); if (e && e.innerHTML !== tl) e.innerHTML = tl; }); }
-    if (now - (tick.gl || 0) > 5000) { tick.gl = now; goalCheck(now); }
+    if (now - (tick.gl || 0) > 5000) { tick.gl = now; goalCheck(now); voiceSync(); }
+    if (vc && now - (tick.vl || 0) > 150) { tick.vl = now; voiceTick(); }
     invTick(now);
     if (mq && mq.up && (ph !== lastPh || now - room.lastP > 60000)) roomPresence();
   }
   if (night && night.mode === "home" && $("nCd")) { const e = d.exams.find(x => x.id === night.id); if (e) { $("nCd").innerHTML = cdHTML(examAt(e) - now); const h = sleepHint(e); if ($("nSleep").textContent !== h) $("nSleep").textContent = h; } }
-  if (force || ph !== lastPh) { lastPh = ph; render(); return; }
+  if (force || ph !== lastPh) { lastPh = ph; if (typing()) { roomRender.pend = true; return; } render(); return; }
   if (ph !== "idle") {
     const { left, tot } = timeLeft(ph, now);
     if (tab === "timer" && $("rg")) {
@@ -2028,8 +2287,13 @@ function treeUpd(now) {
   const tr = $("tree"), t = curTree(now);
   if (tr && t) { const k = t.kind + Math.floor(t.g * 40) + t.wilt; if (tr.dataset.k !== k) { tr.dataset.k = k; tr.innerHTML = treeSVG(t.kind, t.g, t.wilt, 88, t.seed); } }
 }
-function notifyNow(title, body) {
-  try { if ("Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") new Notification(title, { body, icon: "icon-192.png" }); } catch (e) {}
+function notifyNow(title, body, tag) {
+  try {
+    if (!("Notification" in window) || Notification.permission !== "granted" || document.visibilityState === "visible") return;
+    const o = { body, icon: "icon-192.png", badge: "icon-192.png", tag: tag || "zaker-local", dir: "rtl", lang: "ar" };
+    if ("serviceWorker" in navigator) navigator.serviceWorker.ready.then(r => r.showNotification(title, o)).catch(() => {});
+    else new Notification(title, o);
+  } catch (e) {}
 }
 // بعد أي تقدّم: إنجازات + مستوى جديد
 function afterProgress() {
@@ -2122,7 +2386,7 @@ function reviewSheet(start) {
     <p class="small" style="text-align:center;margin:0">${s.manual ? "" : w ? "🥀 شجرتك دبلت عشان خرجت من التطبيق كتير" : "🌳 زرعت " + TREES[treeOf(s)].n + " في جنينتك" + (growOf(s) < 1 ? " (لسه صغيرة عشان وقّفت بدري)" : "")}</p>
     <div class="card" style="margin-top:10px"><div class="line"><span>⏱ ذاكرت</span><b>${fmtMins(s.mins)}</b></div>
       <div class="line"><span>🎯 تركيزك</span><b class="${f >= 90 ? "green" : f >= 70 ? "orange" : "red"}">${f}%</b></div>
-      <div class="line"><span>📵 خرجت من التطبيق</span><b>${s.awayN ? s.awayN + " مرة" : "ولا مرة 💪"}</b></div></div>
+      <div class="line"><span>📵 خرجت من التطبيق</span><b>${s.awayN ? (s.awayN === 1 ? "مرة" : nTimes(s.awayN)) : "ولا مرة 💪"}</b></div></div>
     ${(s.tasks || []).length ? `<h2>✅ خلّصت إيه؟</h2>${s.tasks.map((t, i) => `<div class="task" style="font-size:17px;cursor:pointer" data-act="toggleTask" data-v="${i}">${t.done ? "✅" : "⬜️"} ${bt(t.t)}</div>`).join("")}` : ""}
     ${s.mins >= 10 || (s.tasks || []).length ? `<h2>🧠 تضيفه للمراجعات؟</h2><p class="small" style="margin:0">هفكّرك تراجعه بعد يوم، و3 أيام، وأسبوع، وأسبوعين.</p>
     <input class="input" id="revT" value="${esc(done.length ? done.join("، ") : s.subject || "")}" placeholder="الموضوع">
@@ -2250,6 +2514,7 @@ function editExamSave(e) {
   const subj = $("edSubj").value.trim(), dt = $("edDate").value, tot = parseInt(toEn($("edTotal").value.trim()));
   if (!subj) return toast("اكتب اسم المادة"); if (!dt) return toast("اختار التاريخ");
   const [y, m, dd] = dt.split("-").map(Number);
+  if (daysLeft(new Date(y, m - 1, dd).getTime()) < 0) return toast("التاريخ ده عدّى، اختار يوم جاي");
   const nd = new Date(y, m - 1, dd).getTime(); if (nd !== e.date) delete e.rev;
   e.subject = subj; e.date = nd;
   if (tot > 0) { e.total = Math.min(tot, 500); e.unit = edUnit; e.done = Math.min(e.done || 0, e.total); e.log = e.log || {}; if (e.rev == null) e.rev = revFor(daysLeft(e.date)); }
@@ -2356,6 +2621,7 @@ document.addEventListener("click", e => {
       const s = $("exSubj").value.trim(), dt = $("exDate").value, tot = parseInt(toEn($("exTotal").value.trim()));
       if (!s) return toast("اكتب اسم المادة"); if (!dt) return toast("اختار التاريخ");
       const [y, m, dd] = dt.split("-").map(Number);
+      if (daysLeft(new Date(y, m - 1, dd).getTime()) < 0) return toast("التاريخ ده عدّى، اختار يوم جاي");
       d.exams.push({ id: uid(), subject: s, date: new Date(y, m - 1, dd).getTime(), ...(tot > 0 ? { total: Math.min(tot, 500), unit: exUnit, done: 0, log: {}, rev: revFor(daysLeft(new Date(y, m - 1, dd).getTime())) } : {}) });
       if (!d.subjects.includes(s)) d.subjects.unshift(s);
       save(); render(); toast(tot > 0 ? "اتضاف ✓ والخطة جاهزة" : "اتضاف ✓"); break;
@@ -2377,13 +2643,20 @@ document.addEventListener("click", e => {
       const r = d.reviews.find(x => x.id === v); if (!r) break;
       if (act === "revDone") { r.stage++; d.revDone = (d.revDone || 0) + 1; if (r.stage >= STEPS.length) { d.reviews = d.reviews.filter(x => x !== r); toast("🎉 خلصت مراجعات «" + r.topic + "» — بقى ثابت"); } else r.next = startOfDay(Date.now()) + STEPS[r.stage] * DAY; }
       if (act === "revLater") r.next = startOfDay(Date.now()) + DAY;
-      if (act === "revDel") d.reviews = d.reviews.filter(x => x !== r);
+      if (act === "revDel") { const i = d.reviews.indexOf(r); d.reviews = d.reviews.filter(x => x !== r); undoToast("اتمسحت «" + r.topic + "»", () => { d.reviews.splice(i, 0, r); }); }
       save(); render(); if (act === "revDone") afterProgress(); break;
     }
     case "cardAdd": { const q = $("cQ").value.trim(), a = $("cA").value.trim(), s = $("cS").value.trim();
       if (!q || !a) return toast("اكتب السؤال والإجابة");
       d.cards.push({ id: uid(), q, a, subject: s, box: 0, next: startOfDay(Date.now()) }); save(); render(); toast("اتضاف ✓"); setTimeout(() => $("cQ") && $("cQ").focus(), 50); break; }
-    case "cardDel": d.cards = d.cards.filter(c => c.id !== v); save(); render(); break;
+    case "cardDel": { const i = d.cards.findIndex(c => c.id === v), c0 = d.cards[i]; if (!c0) break; d.cards.splice(i, 1); save(); render(); undoToast("اتمسح الكارت", () => { d.cards.splice(i, 0, c0); }); break; }
+    case "chatSend": chatSend(); setTimeout(() => $("chatIn") && $("chatIn").focus(), 30); break;
+    case "chatQ": chatSend(v); break;
+    case "vcJoin": voiceJoin(); break;
+    case "vcLeave": voiceLeave(); break;
+    case "vcMute": voiceMute(); break;
+    case "vcUnblock": voiceUnblock(); break;
+    case "undo": if (undoToast.fn) { const f = undoToast.fn; undoToast.fn = null; f(); save(); render(); $("toast").style.display = "none"; } break;
     case "cardEdit": { const c = d.cards.find(x => x.id === v); if (c) cardEditSheet(c, false); break; }
     case "cardEditCur": if (cq[0]) cardEditSheet(cq[0], true); break;
     case "cardEditSave": cardEditSave(v); break;
@@ -2481,7 +2754,7 @@ document.addEventListener("click", e => {
     case "reset":
       if (v === "last") d.sessions.pop();
       if (v === "today") d.sessions = d.sessions.filter(x => dayKey(x.start) !== dayKey(Date.now()));
-      if (v === "all") { d.sessions = []; d.badges = []; d.cur = null; d.revDone = 0; d.cardsDone = 0; d.lvl = 0; stopAmb(true); }
+      if (v === "all") { if (d.cur && !d.cur.done) { cancelPush(["end", "brk"]); keepAwake(false); } if (d.cur && d.cur.room && d.room) d.room.skip = d.cur.rs; d.sessions = []; d.badges = []; d.cur = null; d.revDone = 0; d.cardsDone = 0; d.lvl = 0; stopAmb(true); }
       d.lvl = levelInfo().i; save(); closeSheet(); render(); toast("اتمسح ✓"); break;
     default:
       if (act.startsWith("set:")) { d.set[act.slice(4)] = +v; save(); render(); }
@@ -2514,7 +2787,15 @@ applyTheme(); render(); roomConnect();
 if (d.newV !== NEWV) { const pv = d.newV; if (d.onboarded && !fromLink) setTimeout(() => whatsNew(pv), 1200); d.newV = NEWV; save(); }
 if (!d.onboarded) { if (d.sessions.length || d.exams.length) { d.onboarded = true; save(); } else setTimeout(onboarding, 400); }
 setInterval(tick, 250);
-setTimeout(() => syncReminder(), 3000); setInterval(() => syncReminder(), 60000);
+setTimeout(() => syncReminder(), 3000);
+// لو الموبايل غيّر اشتراك الإشعارات أو اتقفلت من الإعدادات، نعرف
+if (d.set.push && pushOK()) setTimeout(async () => {
+  try {
+    if (Notification.permission !== "granted") { d.set.push = false; save(); render(); pushPub(); return; }
+    const s2 = await pushSub(false); if (!s2) { d.set.push = false; save(); render(); pushPub(); return; }
+    const j = s2.toJSON(); if (!d.pushSub || d.pushSub.endpoint !== j.endpoint) { d.pushSub = j; save(); pushPub(); if (phase() === "study") schedulePush(pushItems()); }
+  } catch (e) {}
+}, 2000); setInterval(() => syncReminder(), 60000);
 if (phase() === "study") { eyeNext = d.cur.start + Math.ceil((Date.now() - d.cur.start) / 1200000) * 1200000; }
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 window.__z = { get d() { return d; }, set d(x) { d = x; }, save, levelInfo, prayerTimes, nextPrayer, get amb() { return amb; }, get alarmT() { return alarmT; } };
